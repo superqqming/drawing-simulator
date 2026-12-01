@@ -1,0 +1,951 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>暫定外觀模擬器 R24｜圖上直接輸入、圖面填滿寬度 | Provisional Exterior Simulator</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;color:#20242a;background:#f4f6f8}
+*{box-sizing:border-box} body{margin:0;padding:22px}
+header,.layout{max-width:1440px;margin:0 auto} header{margin-bottom:18px}
+h1{font-size:clamp(1.35rem,2.5vw,1.9rem);margin:0 0 8px}
+.ver{font-size:.78rem;font-weight:650;color:#5d438b;background:#eeeafc;border-radius:20px;padding:3px 10px;vertical-align:middle;white-space:nowrap}
+.notice{background:#fff4df;border:1px solid #e5c98d;border-radius:8px;padding:11px 14px;line-height:1.55}
+.notice strong{display:block}
+.layout{display:grid;grid-template-columns:minmax(310px,430px) minmax(0,1fr);gap:18px;align-items:start}
+.panel{background:white;border:1px solid #dce1e6;border-radius:10px;padding:16px;min-width:0}
+.panel.wide{grid-column:1/-1}
+h2{font-size:1.12rem;margin:0 0 12px}.sub{color:#69727d;font-size:.88rem;font-weight:500}
+table{width:100%;border-collapse:collapse;font-size:.91rem}
+th,td{text-align:left;padding:9px 6px;border-bottom:1px solid #e8ebef;vertical-align:middle}
+th{font-size:.8rem;color:#65707b;font-weight:650}td.code{font-weight:700;white-space:nowrap}
+tr.grp td{background:#f4f6f8;font-size:.8rem;font-weight:700;color:#4a535d;padding:7px 6px}
+input[type=number],input[type=text]{width:100%;min-width:74px;padding:7px 8px;border:1px solid #b9c2cc;border-radius:6px;font:inherit}
+input:disabled{background:#f3f4f6;color:#20242a}
+.readonly{font-weight:700;font-variant-numeric:tabular-nums}
+.formula{display:block;color:#68727d;font-size:.75rem;font-weight:400;margin-top:3px;line-height:1.35}
+.status{display:inline-block;font-size:.72rem;border-radius:20px;padding:3px 7px;background:#e9f2ff;color:#24568c;white-space:nowrap}
+.status.derived{background:#eeeafc;color:#5d438b}
+.status.fixed,.status.prov{background:#fff0d6;color:#8a5a00}
+.status.unknown{background:#f0f1f2;color:#5e6670}
+.unlock{display:block;margin-top:10px;font-size:.85rem;color:#4a535d}
+.hint,.legend{color:#66717c;font-size:.82rem;line-height:1.5;margin:12px 0 0}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,462px),1fr));gap:14px;align-items:start}
+.span{grid-column:1/-1}
+.view{border:1px solid #e1e5e9;border-radius:8px;padding:10px;min-width:0;width:100%}
+.view.sheet{width:auto;max-width:100%;justify-self:start}
+.view h3{font-size:.96rem;margin:0 0 6px}
+.grouphead{font-size:1rem;margin:6px 0 -4px}
+.view h4{font-size:.84rem;margin:10px 0 4px;color:#4a535d;font-weight:650}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 12px;font-size:.88rem}
+.toolbar select{font:inherit;padding:5px 8px;border:1px solid #b9c2cc;border-radius:6px;background:#fff}
+.pnotes{margin:6px 0 0;padding:0 0 0 1.1em;color:#a31e1e;font-size:.78rem;line-height:1.5}
+.pnotes:empty{display:none}
+.pnotes.mnote{color:#4a535d}
+svg{display:block;width:100%;height:auto;background:#fff;margin:0 auto}
+.view.sheet svg{margin:0}
+svg .vlabel{font-size:13px;font-weight:700;fill:#20242a}
+svg .reserve{fill:none;stroke:#a3adb7;stroke-width:1;stroke-dasharray:6 4;vector-effect:non-scaling-stroke}
+svg .rtext{font-size:11px;fill:#66717c}
+svg .cutlbl{font-size:13px;font-weight:700;fill:#20242a}
+svg .cut{stroke:#27313b;stroke-width:2.4;vector-effect:non-scaling-stroke}
+svg .bal{fill:#fff;stroke:#27313b;stroke-width:1.2;vector-effect:non-scaling-stroke}
+svg .baltxt{font-size:12px;font-weight:700;fill:#20242a}
+svg .jtxt{font-size:11px;fill:#4a535d}
+svg .hatch{stroke:#45515d;stroke-width:.8;vector-effect:non-scaling-stroke}
+svg text{font-family:inherit;fill:#27313b;font-size:12px}
+svg .shape{fill:#e9edf1;stroke:#27313b;stroke-width:1.7;vector-effect:non-scaling-stroke}
+svg .hole{fill:#fff;stroke:#27313b;stroke-width:1.7;vector-effect:non-scaling-stroke}
+svg .fillonly{fill:#e9edf1;stroke:none}
+svg .thin{fill:none;stroke:#27313b;stroke-width:1;vector-effect:non-scaling-stroke}
+svg .hid{fill:none;stroke:#27313b;stroke-width:1;stroke-dasharray:5 3;vector-effect:non-scaling-stroke}
+svg .axis{stroke:#8b969f;stroke-width:1;stroke-dasharray:14 3 3 3;vector-effect:non-scaling-stroke}
+svg .dim{stroke:#45515d;stroke-width:1;fill:none;vector-effect:non-scaling-stroke}
+svg .ext{stroke:#a3adb7;stroke-width:.8;vector-effect:non-scaling-stroke}
+svg .arrow{fill:#45515d;stroke:none}
+svg .dimtext{font-size:11px;fill:#34404b}
+svg .pcode{font-weight:700;fill:#24568c}
+svg .pend{font-size:11px;fill:#a31e1e}
+.warning{display:none;margin-top:12px;padding:10px 12px;border-radius:7px;background:#fff0f0;border:1px solid #e0a2a2;color:#a31e1e;font-weight:650;font-size:.9rem;line-height:1.5}
+.warning.amber{background:#fff9ef;border-color:#e5c98d;color:#8a5a00}
+.warning.show{display:block}
+.warning ul{margin:0;padding-left:1.2em}
+.scroll{overflow-x:auto}
+.checks{min-width:760px;font-size:.86rem}
+.checks td{vertical-align:top}
+.checks td.now{font-variant-numeric:tabular-nums}
+.res{display:inline-block;font-size:.74rem;font-weight:650;border-radius:20px;padding:3px 8px;white-space:nowrap}
+.res.ok{background:#e6f4ea;color:#1e6b3a}.res.calc{background:#eeeafc;color:#5d438b}
+.res.warn,.res.error{background:#fff0f0;color:#a31e1e}.res.note{background:#fff4df;color:#8a5a00}
+.exp{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:18px;align-items:start}
+.expctl label{display:block;margin:0 0 10px;font-size:.88rem;color:#4a535d}
+.expctl select{display:block;width:100%;margin-top:4px;font:inherit;padding:6px 8px;border:1px solid #b9c2cc;border-radius:6px;background:#fff}
+.expbtn{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.expbtn button{font:inherit;font-weight:650;padding:8px 16px;border-radius:7px;border:1px solid #24568c;background:#24568c;color:#fff;cursor:pointer}
+.expbtn button.alt{background:#fff;color:#24568c}
+.expbtn button:disabled{opacity:.45;cursor:not-allowed}
+.expprev img{display:block;width:100%;max-width:620px;border:1px solid #cfd5db;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.exp{grid-template-columns:1fr}}
+@media(max-width:600px){body{padding:12px}.panel{padding:12px}th,td{padding:8px 4px}}
+/* R23：圖上直接輸入（只在畫面；輸出圖紙不含這些框） */
+.layout.tblClosed{grid-template-columns:1fr}
+#paramDetails>summary{cursor:pointer;list-style:none}
+#paramDetails>summary::-webkit-details-marker{display:none}
+#paramDetails>summary h2{display:inline}
+#paramDetails>summary::before{content:"▸ ";color:#24568c;font-weight:700}
+#paramDetails[open]>summary::before{content:"▾ "}
+.sumhint{font-size:.8rem;color:#5b6470;font-weight:400;margin-left:6px}
+svg rect.edbox{fill:#eaf3ff;stroke:#5b8fd1;stroke-width:.8;stroke-dasharray:3 2}
+svg rect.edbox.ed-lock{fill:#fff4dd;stroke:#d39b2a}
+svg rect.edbox.ed-drv{fill:#f0f1f3;stroke:#b8bec6}
+svg rect.edbox:has(+ text:hover),svg rect.edbox:has(+ text:focus-visible){fill:#cfe3ff;stroke:#1d5fbf;stroke-dasharray:none}
+svg text.ed-edt,svg text.ed-lock,svg text.ed-drv{cursor:pointer;outline:none}
+svg text.ed-drv{fill:#6b7280}
+.edpop{position:absolute;z-index:50;background:#fff;border:1.5px solid #1d5fbf;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.18);padding:.25em .5em;font-size:.85rem;display:flex;gap:.5em;align-items:center;max-width:min(26em,calc(100vw - 16px))}
+.edpop[hidden]{display:none}.edpop.info{border-color:#8a929c;display:block}
+.edpop input{width:5em;font-size:1.15em;padding:.1em .25em}
+.edhint{color:#6b7280;font-size:.85em}
+.edlegend{font-size:.8rem;color:#4a535d;margin:2px 0 8px}
+.edlegend i{display:inline-block;width:1.6em;height:.95em;vertical-align:-2px;border:1px dashed #5b8fd1;background:#eaf3ff;border-radius:3px;margin:0 3px}
+.edlegend i.d{border-color:#b8bec6;background:#f0f1f3}.edlegend i.l{border-color:#d39b2a;background:#fff4dd}
+</style>
+</head>
+<body>
+<header>
+<h1>暫定外觀模擬器 <span class="sub">/ Provisional Exterior Simulator</span> <span class="ver">R24 · 圖上直接輸入・圖面填滿寬度</span></h1>
+<div class="notice"><strong>暫定外觀模擬器：用於檢查參數與比例，不能取代正式工程圖。</strong>
+Provisional exterior simulator: for checking parameters and proportions, not a final engineering drawing.<br>
+零件圖依手繪稿與已確認參數繪製；手繪尺寸皆為暫定值，螺紋與內部構造尚未量測。 / Part drawings follow the hand sketches; all sketch dimensions are provisional, threads and internal features are not yet measured.</div>
+</header>
+<main class="layout tblClosed" id="layout">
+<section class="panel" id="paramPanel"><details id="paramDetails">
+<summary><h2>完整參數表 <span class="sub">/ All parameters</span></h2><span class="sumhint">點開看全部編碼、狀態與公式（P04、P26、P27 只在這裡）</span></summary>
+<table>
+<thead><tr><th>編碼 / Code</th><th>名稱 / Name</th><th>數值 / Value (mm)</th><th>狀態 / Status</th></tr></thead>
+<tbody>
+<tr class="grp"><td colspan="4">A｜整體外觀 / Overall exterior</td></tr>
+<tr><td class="code">P01</td><td>整體高度<br>Overall height</td><td><input id="overall" data-code="P01" type="number" min="0" step="0.1" value="320" disabled></td><td><span class="status fixed refstat">Fixed 基準</span></td></tr>
+<tr><td class="code">P02</td><td>a+b 組合高度<br>Combined height</td><td><div id="headHeight" class="readonly">61</div><span class="formula">Derived：P12 + P22（a 旋到底、坐在 b 本體上；螺紋段頂端露出 a 上方 P29）<br><span id="p02Value">31 + 30 = 61 mm</span></span></td><td><span class="status derived">Derived</span></td></tr>
+<tr><td class="code">P21</td><td>固定單元 (a) 高度<br>Fixed unit (a) height<span class="formula">實測 27（2026-11-24）</span></td><td><input id="aHeight" data-code="P21" type="number" min="0" step="0.1" value="27"></td><td><span class="status">Confirmed</span></td></tr>
+<tr><td class="code">P22</td><td>燈頭 (b) 立面外觀高度<br>Lamp head (b) exposed height<span class="formula">組裝後外露的部分，不含外螺牙段</span></td><td><input id="bHeight" data-code="P22" type="number" min="0" step="0.1" value="30"></td><td><span class="status">Confirmed</span></td></tr>
+<tr><td class="code">P03</td><td>底座 (d) 直徑<br>Base diameter</td><td><input id="baseDiameter" data-code="P03" type="number" min="0" step="0.1" value="150" disabled></td><td><span class="status fixed refstat">Fixed 基準</span></td></tr>
+<tr><td class="code">P20</td><td>底座 (d) 厚度<br>Base thickness</td><td><input id="baseThickness" data-code="P20" type="number" min="0" step="0.1" value="17"></td><td><span class="status">Confirmed</span></td></tr>
+<tr><td class="code">P04</td><td>a+b 組合直徑<br>Combined diameter</td><td><input id="headDiameter" data-code="P04" type="number" min="0" step="0.1" value="32"></td><td><span class="status">Confirmed</span></td></tr>
+<tr><td class="code">P23</td><td>固定單元 (a) 直徑<br>Fixed unit (a) diameter</td><td><input id="aDia" data-code="P23" type="number" min="0" step="0.1" value="32"></td><td><span class="status">Confirmed</span></td></tr>
+<tr><td class="code">P24</td><td>燈頭 (b) 直徑<br>Lamp head (b) diameter<span class="formula">b 下段本體的外徑（教師已確認）</span></td><td><input id="bDia" data-code="P24" type="number" min="0" step="0.1" value="32"></td><td><span class="status">Confirmed</span></td></tr>
+<tr><td class="code">P05</td><td>燈桿 (c) 直徑<br>Lamp pole diameter<span class="formula">也用於 b-1 的 Ø13 虛線圓（燈桿被 b 擋住）與 b-2 下方的燈桿</span></td><td><input id="poleDiameter" data-code="P05" type="number" min="0" step="0.1" value="13"></td><td><span class="status">Confirmed</span></td></tr>
+<tr><td class="code">P06</td><td>燈桿 (c) 長度<br>Lamp pole length</td><td><div id="poleLength" class="readonly">243</div><span class="formula">Derived：P01 − P02 − 底座厚度（P20）<br><span id="formulaValue">320 − 60 − 17 = 243 mm</span></span></td><td><span class="status derived">Derived</span></td></tr>
+<tr><td class="code">P07</td><td>俯視輪廓形狀<br>Top-view outline shape</td><td><div class="readonly">圓形 / Circular</div></td><td><span class="status">Confirmed</span></td></tr>
+<tr><td class="code">P08</td><td>圓心關係<br>Centre relation</td><td><div class="readonly">同心 / Concentric<span class="formula">所有圓的圓心為同一點</span></div></td><td><span class="status">Confirmed</span></td></tr>
+<tr class="grp"><td colspan="4">A2｜a、b 零件圖 / Part drawings (a, b)</td></tr>
+<tr><td class="code">P09</td><td>螺紋段直徑（a 內螺牙／b 外螺牙共用）<br>Thread-section Ø (shared by a, b)<span class="formula">a、b 是同一個部位（手繪 a 標 29、b 標 28，標註有誤）；暫定 29，實測後補輸入</span></td><td><input id="threadDia" data-code="P09" type="number" min="0" step="0.1" value="29"></td><td><span class="status prov">Provisional</span></td></tr>
+<tr><td class="code">P10</td><td>固定單元 (a) 壁厚<br>Fixed unit (a) wall<span class="formula">a 為中空，內壁為內螺紋；外徑扣除內徑後除以 2＝單側壁厚（手繪 t=3 是兩側合計，不採用）</span></td><td><div id="aWall" class="readonly">1.5</div><span class="formula">Derived：(P23 − P09) ÷ 2<br><span id="aWallValue">(32 − 29) ÷ 2 = 1.5 mm</span></span></td><td><span class="status derived">Derived 暫定</span></td></tr>
+<tr><td class="code">P11</td><td>燈頭 (b) 外螺牙段直徑<br>b thread-section Ø</td><td><div class="readonly">已合併至 P09<span class="formula">編碼保留、不重用；b 手繪值 28 待實測</span></div></td><td><span class="status unknown">Merged</span></td></tr>
+<tr><td class="code">P12</td><td>燈頭 (b) 外螺牙段高度<br>b thread-section height</td><td><input id="bThreadHeight" data-code="P12" type="number" min="0" step="0.1" value="31"><span class="formula">實測 31（2026-11-24）；與 P21 各自輸入、不連動</span></td><td><span class="status">Confirmed</span></td></tr>
+<tr><td class="code">P19</td><td>燈頭 (b) 俯視 Ø13 虛線圓的對應部位<br>b top-view Ø13 dashed circle</td><td><div class="readonly">已改用 P05<span class="formula">手繪 b 俯視的 Ø13 虛線圓＝燈桿 c 的直徑（從上往下被 b 本體擋住）；由 P05 表示，編碼保留、不重用</span></div></td><td><span class="status unknown">Merged</span></td></tr>
+<tr><td class="code">P25</td><td>燈頭 (b) 本體高度（含外螺牙段）<br>b body height incl. thread</td><td><div id="bFullLength" class="readonly">60</div><span class="formula">Derived：P22 + P12<br><span id="bFullValue">30 + 30 = 60 mm</span></span></td><td><span class="status derived">Derived</span></td></tr>
+<tr><td class="code">P26</td><td>a 內螺牙規格<br>a internal thread spec</td><td><input id="aThreadSpec" data-code="P26" type="text" maxlength="24" placeholder="暫定／待測量"></td><td><span class="status unknown">Unknown</span></td></tr>
+<tr><td class="code">P27</td><td>b 外螺牙規格<br>b external thread spec</td><td><input id="bThreadSpec" data-code="P27" type="text" maxlength="24" placeholder="暫定／待測量"></td><td><span class="status unknown">Unknown</span></td></tr>
+<tr><td class="code">P28</td><td>a 旋入 b 的深度<br>Engagement depth</td><td><div id="threadEngage" class="readonly">27</div><span class="formula">Derived：= P21（a 整段旋入外螺牙段）</span></td><td><span class="status derived">Derived</span></td></tr>
+<tr><td class="code">P29</td><td>b 外螺牙段露出長度（a 旋入後）<br>Exposed thread length</td><td><div id="threadExposed" class="readonly">4</div><span class="formula">Derived：P12 − P21（a 旋到底後，螺紋段頂端露出 a 上方）<br><span id="exposedValue">31 − 27 = 4 mm</span></span></td><td><span class="status derived">Derived</span></td></tr>
+<tr class="grp"><td colspan="4">B｜c、d 零件圖 / Part drawings (c, d)</td></tr>
+<tr><td class="code">P13</td><td>燈桿 (c) 壁厚<br>Pole wall<span class="formula">手繪 11/24 新稿 t=1（單側壁厚）</span></td><td><input id="poleWall" data-code="P13" type="number" min="0" step="0.1" value="1"></td><td><span class="status">Confirmed</span></td></tr>
+<tr><td class="code">P14</td><td>燈桿 (c) 內孔直徑<br>Pole bore Ø<span class="formula">內孔從上貫穿到下（含螺紋段）</span></td><td><div id="poleBore" class="readonly">11</div><span class="formula">Derived：P05 − 2 × P13<br><span id="poleBoreValue">13 − 2 × 1 = 11 mm</span></span></td><td><span class="status derived">Derived</span></td></tr>
+<tr><td class="code">P16</td><td>燈桿 (c) 螺紋段外徑<br>Pole thread Ø<span class="formula">＝ 底座 d 中心孔直徑（同一部位）；從上看被燈桿擋住</span></td><td><input id="cThreadDia" data-code="P16" type="number" min="0" step="0.1" value="12"></td><td><span class="status">Confirmed</span></td></tr>
+<tr><td class="code">P30</td><td>燈桿 (c) 螺紋段長度<br>Pole thread length<span class="formula">手繪 11/24 新稿標 7</span></td><td><input id="cThreadLen" data-code="P30" type="number" min="0" step="0.1" value="7"></td><td><span class="status">Confirmed</span></td></tr>
+<tr><td class="code">P15</td><td>燈桿 (c) 螺紋段壁厚<br>Pole thread wall</td><td><div id="cThreadWall" class="readonly">0.5</div><span class="formula">Derived：(P16 − P14) ÷ 2<br><span id="cThreadWallValue">(12 − 11) ÷ 2 = 0.5 mm</span></span></td><td><span class="status derived">Derived</span></td></tr>
+<tr><td class="code">P17</td><td>燈桿 (c) 螺紋段內徑<br>Pole thread bore Ø</td><td><div id="cThreadBore" class="readonly">11</div><span class="formula">Derived：= P14（內孔貫穿）</span></td><td><span class="status derived">Derived</span></td></tr>
+<tr><td class="code">P18</td><td>底座 (d) 中心孔直徑<br>Base centre hole Ø</td><td><div class="readonly">已改用 P16<span class="formula">中心孔給 c 的螺紋段旋入，和 P16 是同一部位；編碼保留、不重用</span></div></td><td><span class="status unknown">Merged</span></td></tr>
+</tbody></table>
+<p class="hint">Confirmed、Provisional 數值可調整；Derived 數值由公式自動計算，不能直接輸入。<br><b>Fixed 基準</b>：P01 整體高度 320、P03 底座 Ø150 為實體驗收基準（最大外形尺寸），預設鎖定；解除鎖定後可輸入，更動時會提示。其餘關聯數值圍繞此基準浮動。<br>手繪尺寸皆為暫定值，待實體驗收。</p>
+</details></section>
+<section class="panel">
+<h2>圖面預覽 <span class="sub">/ Drawing Preview</span></h2>
+<div class="toolbar"><label for="zoom">零件圖比例 / Part-drawing scale</label>
+<select id="zoom"><option value="1">1×（與整體圖同比例）</option><option value="2">2×</option><option value="4">4×</option></select>
+<span id="zoomNote" class="sub"></span>
+<label class="unlock"><input type="checkbox" id="unlockRef"> 解除基準鎖定 / Unlock reference values (P01, P03)</label></div>
+<p class="edlegend">R24：直接點圖上的尺寸輸入；圖面跟著寬度放大（同一個倍率，各圖比例一致）。<i></i>藍框＝可以輸入（同一個參數出現在好幾張圖時，改一處全部同步）　<i class="l"></i>橘框＝固定基準（先勾「解除基準鎖定」）　<i class="d"></i>灰框＝推導值（由公式計算，點一下看公式）</p>
+<div class="cols" id="sheets">
+<div class="view sheet span"><h3>整體外觀 ov <span class="sub">/ Overall exterior · 第三角法 / Third-angle projection</span></h3>
+<svg id="overallSvg" viewBox="0 0 640 700" role="img" aria-label="整體外觀 ov：ov-1 俯視圖、ov-2 正視圖、ov-3 右側視圖"></svg>
+<p class="hint" id="topNote"></p></div>
+<div class="view span" id="asCard"><h3>機構架構 as <span class="sub">/ Mechanism · 等角立體示意 NTS（不按比例，不可量測）</span></h3>
+<svg id="asSvg" viewBox="0 0 640 520" role="img" aria-label="機構架構 as：as-1 組合立體圖、as-2 爆炸立體圖（NTS）"></svg><ul class="pnotes mnote" id="asNotes"></ul></div>
+<h3 class="grouphead span">零件圖 <span class="sub">/ Part drawings · 圖號沿用手繪零件字母 a、b、c、d</span></h3>
+<div class="view span"><h3>固定單元 (a) <span class="sub">/ Fixed unit · 第三角法 · 對照手繪 IMG_9243</span></h3>
+<svg id="aSvg" viewBox="0 0 440 400" role="img" aria-label="固定單元 (a)：a-1 俯視圖、a-2 立面圖、a-4 右側視圖、a-3 剖面圖 A–A"></svg><ul class="pnotes" id="aNotes"></ul></div>
+<div class="view span"><h3>燈頭 (b) <span class="sub">/ Lamp head · 第三角法 · 對照手繪 IMG_9244</span></h3>
+<svg id="bSvg" viewBox="0 0 440 400" role="img" aria-label="燈頭 (b)：b-1 俯視圖、b-2 立面圖、b-3 右側視圖"></svg><ul class="pnotes" id="bNotes"></ul></div>
+<div class="view span"><h3>燈桿 (c) <span class="sub">/ Lamp pole · 第三角法 · 對照教師 11/24 新手繪（取代 IMG_9245）</span></h3>
+<svg id="cSvg" viewBox="0 0 440 400" role="img" aria-label="燈桿 (c)：c-1 俯視圖、c-2 立面圖、c-3 右側視圖、c-4 剖面圖 B–B"></svg><ul class="pnotes" id="cNotes"></ul></div>
+<div class="view span"><h3>底座 (d) <span class="sub">/ Base · 第三角法 · 對照手繪 IMG_9246（目前只畫外形）</span></h3>
+<svg id="dSvg" viewBox="0 0 440 400" role="img" aria-label="底座 (d)：d-1 俯視圖、d-2 立面圖、d-3 右側視圖"></svg><ul class="pnotes" id="dNotes"></ul></div>
+</div>
+<div id="warning" class="warning" role="alert"></div>
+<div id="refNote" class="warning amber" role="status"></div>
+<div class="legend">粗實線：可見輪廓 / Visible outline　｜　細實線＋實心箭頭：尺寸線與尺寸界線 / Dimension and extension lines　｜　長短點線：中心線 / Centreline　｜　短虛線：隱藏線 / Hidden line　｜　細平行線：疑似螺紋表達（規格暫定）/ Presumed thread, spec provisional　｜　紅字：暫定或待確認 / Red = provisional or to be confirmed　｜　直徑只標在俯視圖、高度只標在立面圖，同一張圖不重複標註 / Diameters in top views, heights in elevations, no duplicates　｜　單位 mm；Ø＝直徑；藍色粗體編碼＝左側參數表編碼 / unit mm, Ø = diameter, blue bold code = parameter code in the table</div>
+</section>
+<section class="panel wide" id="exportPanel">
+<h2>圖面下載 <span class="sub">/ Export drawing · JPEG・DXF</span></h2>
+<div class="exp">
+<div class="expctl">
+<label>1　圖面 / Sheet<select id="expSheet">
+<option value="ov" selected>整體外觀 ov（ov-1、ov-2、ov-3）</option>
+<option value="as">機構架構 as（as-1、as-2，NTS 立體示意）</option>
+<option value="a">固定單元 (a)（a-1、a-2、a-3、a-4）</option>
+<option value="b">燈頭 (b)（b-1、b-2、b-3）</option>
+<option value="c">燈桿 (c)（c-1、c-2、c-3、c-4）</option>
+<option value="d">底座 (d)（d-1、d-2、d-3）</option></select></label>
+<label>2　圖紙大小 / Paper<select id="expPaper"><option value="A4" selected>A4（297 × 210 mm）</option><option value="A3">A3（420 × 297 mm）</option><option value="A2">A2（594 × 420 mm）</option></select></label>
+<label>　　方向 / Orientation<select id="expOrient"><option value="auto" selected>自動（依圖形選橫式或直式）</option><option value="landscape">橫式</option><option value="portrait">直式</option></select></label>
+<label>3　輸出比例 / Scale<select id="expRatio"><option value="auto" selected>自動（排得下的最大整數比例）</option>
+<option>5:1</option><option>4:1</option><option>3:1</option><option>2:1</option><option>1:1</option><option>1:2</option><option>1:3</option><option>1:4</option><option>1:5</option><option>1:6</option><option>1:8</option><option>1:10</option><option>1:15</option><option>1:20</option></select></label>
+<p id="expInfo" class="hint" role="status"></p>
+<div id="expWarn" class="warning" role="alert"></div>
+<div class="expbtn"><button id="expPdf" type="button">下載 PDF（列印用）</button><button id="expJpg" type="button" class="alt">下載 JPEG</button><button id="expDxf" type="button" class="alt">下載 DXF</button></div>
+<p class="hint">PDF（R22）：整張圖紙，頁面＝圖紙實際大小（A4＝210 × 297 mm），300 dpi；列印時選「實際大小／100%」，再用尺量紙上的水平、垂直校準線，都應為 100 mm。JPEG：整張圖紙（外框＋標題欄：圖名、圖號、比例、圖紙、日期＋校準線），200 dpi。機構架構 as 是 NTS 立體示意，標題欄比例寫 NTS、不輸出 DXF。DXF：R12 格式，<b>實物 1:1</b>（單位 mm，在 CAD 裡量到的就是實物尺寸），只含圖面、不含外框與標題欄；文字與尺寸線間距依上面選的比例放大，以同一比例出圖時大小剛好。圖層：OUTLINE 外形、HIDDEN 隱藏線、CENTER 中心線、DIM 尺寸、THIN 螺紋細線、HATCH 剖面線、CUT 剖切線、RESERVE 預留框、TEXT 文字。</p>
+</div>
+<div class="expprev"><img id="expPreview" alt="圖紙預覽 / Sheet preview"></div>
+</div>
+</section>
+<section class="panel wide">
+<h2>連動檢查 <span class="sub">/ Linkage Check</span></h2>
+<div class="scroll"><table class="checks">
+<thead><tr><th>編號</th><th>檢查項目 / Item</th><th>公式或條件 / Rule</th><th>目前數值 / Now</th><th>結果 / Result</th><th>處理方式 / Handling</th></tr></thead>
+<tbody id="checkRows"></tbody></table></div>
+<p class="hint">「自動計算」＝Derived 欄位，由公式算出、不能直接輸入。「不符合」「提示」只顯示訊息，工具不會替你修改任何輸入值。</p>
+</section>
+</main>
+<script>
+(() => {
+ "use strict";
+ const $ = id => document.getElementById(id);
+ const REF = {overall: 320, baseDiameter: 150};      // 固定基準（實體驗收位置）：P01、P03
+ const NUM_IDS = ["poleWall","cThreadDia","cThreadLen","overall","bThreadHeight","aHeight","bHeight","baseDiameter","baseThickness","headDiameter","aDia","bDia","poleDiameter","threadDia"];
+ const TXT_IDS = ["aThreadSpec","bThreadSpec"];
+ const n = id => { const s = $(id).value.trim(); return s === "" ? NaN : Number(s); };
+ const f = v => Number.isFinite(v) ? String(Math.round(v * 10) / 10) : "—";
+ const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ const pos = v => Number.isFinite(v) && v > 0;
+ const eq = (a, b) => Math.abs(a - b) <= 0.05;
+
+ // ---- SVG helpers ----
+ const ln = (x1,y1,x2,y2,c="dim") => `<line class="${c}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+ const tx = (x,y,t,a="middle",c="dimtext") => `<text class="${c}" x="${x}" y="${y}" text-anchor="${a}">${t}</text>`;
+ const pc = c => `<tspan class="pcode">${c}</tspan>`;
+ const rc = (x,y,w,h,c="shape") => `<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}"/>`;
+ const circ = (cx,cy,r,c) => `<circle class="${c}" cx="${cx}" cy="${cy}" r="${r}"/>`;
+ const ar = (x,y,dx,dy) => { const m=Math.hypot(dx,dy)||1, ux=dx/m, uy=dy/m, l=7, w=2.5; return `<polygon class="arrow" points="${x},${y} ${x-ux*l-uy*w},${y-uy*l+ux*w} ${x-ux*l+uy*w},${y-uy*l-ux*w}"/>`; };
+ const dimV = (x,a,b,t,side) => { const o=b-a<16, e=o?12:0; return ln(x,a-e,x,b+e)+(o?ar(x,a,0,1)+ar(x,b,0,-1):ar(x,a,0,-1)+ar(x,b,0,1))+tx(x+(side==="r"?7:-7),(a+b)/2+4,t,side==="r"?"start":"end"); };
+ const dimH = (y,a,b,t) => { const o=b-a<16, e=o?12:0; return ln(a-e,y,b+e,y)+(o?ar(a,y,1,0)+ar(b,y,-1,0):ar(a,y,-1,0)+ar(b,y,1,0))+tx((a+b)/2,y-6,t); };
+ const lead = (cx,cy,r,deg,lx,ly,label) => { const x=cx+r*Math.cos(deg*Math.PI/180), y=cy+r*Math.sin(deg*Math.PI/180); return ln(x,y,lx,ly)+ar(x,y,x-lx,y-ly)+tx(lx+4,ly+4,label,"start"); };
+ const axes = (cx,cy,R) => ln(cx-R-10,cy,cx+R+10,cy,"axis")+ln(cx,cy-R-10,cx,cy+R+10,"axis");
+ // 疑似螺紋表達：等距平行線，線數只隨圖面高度調整，不代表牙距。
+ const threads = (x,y,w,h,c) => { const k=Math.max(3,Math.min(9,Math.round(h/8))); let o=""; for(let i=1;i<=k;i++) o+=ln(x,y+h*i/(k+1),x+w,y+h*i/(k+1),c); return o; };
+ // 剖面線：45° 細線，裁切在矩形內（x+y=k 的線段）。
+ const hatch = (x,y,w,h,step=4) => { let o=""; for(let k=x+y+step; k<x+w+y+h; k+=step){ const x1=Math.max(x,k-(y+h)), x2=Math.min(x+w,k-y); if(x2-x1>0.2) o+=ln(x1,k-x1,x2,k-x2,"hatch"); } return o; };
+ const setSvg = (id,W,h,html) => { const el=$(id); el.setAttribute("viewBox",`0 0 ${W} ${Math.round(h)}`); el.innerHTML=html; };
+ const setNotes = (id,arr) => { $(id).innerHTML = arr.map(t=>`<li>${t}</li>`).join(""); };
+ const blank = (id,msg) => { setSvg(id,440,110,tx(220,60,msg)); };
+
+ function read(){
+  const v = {H:n("overall"), TH:n("bThreadHeight"), AH:n("aHeight"), BH:n("bHeight"), BD:n("baseDiameter"), BT:n("baseThickness"),
+             HD:n("headDiameter"), AD:n("aDia"), BI:n("bDia"), PD:n("poleDiameter"), TD:n("threadDia"),
+             CW:n("poleWall"), CTD:n("cThreadDia"), CTL:n("cThreadLen")};
+  v.CB = v.PD - 2*v.CW;            // P14 = P05 − 2 × P13（燈桿內孔）
+  v.CTW = (v.CTD - v.CB) / 2;      // P15 = (P16 − P14) ÷ 2（螺紋段壁厚）
+  v.CTB = v.CB;                    // P17 = P14（內孔貫穿）
+  v.HH = v.TH + v.BH;              // P02 = P12 + P22（a 旋到底坐在 b 本體上，螺紋頂端露出 a 上方）
+  v.PL = v.H - v.HH - v.BT;        // P06 = P01 − P02 − P20
+  v.wall = (v.AD - v.TD) / 2;      // P10 = (P23 − P09) ÷ 2
+  v.bFull = v.BH + v.TH;           // P25 = P22 + P12
+  v.engage = v.AH;                 // P28 = P21（a 整段旋入）
+  v.exposed = v.TH - v.AH;         // P29 = P12 − P21（外螺牙段露出長度）
+  return v;
+ }
+
+ // ---- 連動檢查：只回報，不修改輸入值 ----
+ function buildChecks(v, valid, split){
+  const c = [];
+  const add = (name,rule,now,level,handling,alert) => c.push({id:"C"+String(c.length+1).padStart(2,"0"),name,rule,now,level,handling,alert});
+  if(!valid) add("輸入值","所有數值 ≥ 0；P01、P03 > 0","有空白、非數字或負值","error","修正輸入後才會繪圖",
+   "尺寸警告 / Dimension warning：輸入須為非負數，且 P01、P03 須大於 0。");
+  add("燈桿長度","P06 = P01 − P02 − P20",`${f(v.H)} − ${f(v.HH)} − ${f(v.BT)} = ${f(v.PL)}`, v.PL>=0?"calc":"error","自動計算；小於 0 時不繪圖",
+   v.PL>=0?"":`尺寸警告 / Dimension warning：燈桿計算長度 P06 = ${f(v.PL)} mm，不得小於 0；請檢查 P01、P02、P20。`);
+  add("a+b 組合高度","P02 = P12 + P22",`${f(v.TH)} + ${f(v.BH)} = ${f(v.HH)}`,"calc","自動計算","");
+  const diaOk = eq(v.AD, v.HD) && eq(v.BI, v.HD);
+  add("a、b 直徑與組合直徑","P23 = P04 且 P24 = P04",`P23 = ${f(v.AD)}、P24 = ${f(v.BI)}；P04 = ${f(v.HD)}`, diaOk?"ok":"note","只提示；圖面以 P23、P24 繪製",
+   diaOk?"":`直徑提示 / Diameter notice：a Ø${f(v.AD)}、b Ø${f(v.BI)} 與 P04 a+b 組合直徑 Ø${f(v.HD)} 不一致${split?"；圖面以 a、b 各自直徑繪製":""}。`);
+  const dmax = Math.max(v.HD, v.AD, v.BI, v.PD), maxOk = dmax <= v.BD + 0.05;
+  add("最大外徑基準","P04、P23、P24、P05 皆 ≤ P03",`最大 Ø${f(dmax)}；P03 = Ø${f(v.BD)}`, maxOk?"ok":"warn","只警告",
+   maxOk?"":`超出基準 / Exceeds reference：其他部位最大直徑 Ø${f(dmax)} 大於 P03 固定最大外徑 Ø${f(v.BD)}。`);
+  add("a 壁厚","P10 = (P23 − P09) ÷ 2",`(${f(v.AD)} − ${f(v.TD)}) ÷ 2 = ${f(v.wall)}`,"calc","自動計算（暫定）","");
+  const tdOk = pos(v.TD) && v.TD < v.AD && v.TD < v.BI;
+  add("螺紋段直徑範圍","0 < P09 < P23 且 P09 < P24",`P09 = ${f(v.TD)}；P23 = ${f(v.AD)}、P24 = ${f(v.BI)}`, tdOk?"ok":"warn","只警告；P09 ≥ P23 時不繪 a 零件圖",
+   tdOk?"":`直徑警告 / Diameter warning：P09 螺紋段直徑 Ø${f(v.TD)} 須大於 0 且小於 a、b 外徑（Ø${f(v.AD)}、Ø${f(v.BI)}）。`);
+  add("b 本體高度","P25 = P22 + P12",`${f(v.BH)} + ${f(v.TH)} = ${f(v.bFull)}`,"calc","自動計算","");
+  add("旋入深度","P28 = P21",`${f(v.engage)}`,"calc","自動計算","");
+  const exOk = v.exposed >= -0.05;
+  add("外螺牙段露出長度","P29 = P12 − P21（須 ≥ 0）",`${f(v.TH)} − ${f(v.AH)} = ${f(v.exposed)}`, exOk?"calc":"warn","自動計算；P21 > P12 時只警告，整體圖以 P02 繪製、不拆分 a、b",
+   exOk?"":`高度警告 / Height warning：a 高度 P21 = ${f(v.AH)} 大於外螺牙段 P12 = ${f(v.TH)}，a 無法整段旋入；整體圖暫以 P02 組合高度繪製，不拆分 a、b。`);
+  const refOk = eq(v.H, REF.overall) && eq(v.BD, REF.baseDiameter);
+  const cbOk = v.CB > 0;
+  add("c 內孔","P14 = P05 − 2 × P13（須 > 0）",`${f(v.PD)} − 2 × ${f(v.CW)} = ${f(v.CB)}`, cbOk?"calc":"warn","自動計算；≤ 0 時不繪 c 零件圖",
+   cbOk?"":`尺寸警告 / Dimension warning：燈桿內孔 P14 = ${f(v.CB)}，壁厚 P13 太厚或 P05 太小。`);
+  const ctOk = v.CTD > v.CB && v.CTD <= v.PD + 0.05;
+  add("c 螺紋段外徑範圍","P14 < P16 ≤ P05",`P14 = ${f(v.CB)}、P16 = ${f(v.CTD)}、P05 = ${f(v.PD)}`, ctOk?"ok":"warn","只警告；P16 ≤ P14 時不繪 c 零件圖",
+   ctOk?"":`直徑警告 / Diameter warning：c 螺紋段外徑 P16 = Ø${f(v.CTD)} 須大於內孔 P14 = Ø${f(v.CB)}，且不大於燈桿外徑 P05 = Ø${f(v.PD)}。`);
+  add("c 螺紋段壁厚","P15 = (P16 − P14) ÷ 2",`(${f(v.CTD)} − ${f(v.CB)}) ÷ 2 = ${f(v.CTW)}`,"calc","自動計算","");
+  add("固定基準（驗收位置）",`P01 = ${REF.overall}、P03 = ${REF.baseDiameter}`,`P01 = ${f(v.H)}；P03 = ${f(v.BD)}`, refOk?"ok":"note","預設鎖定；更動時提示",
+   refOk?"":`固定基準被更動 / Reference changed：P01 基準 ${REF.overall}、P03 基準 ${REF.baseDiameter}；目前 P01 = ${f(v.H)}、P03 = ${f(v.BD)}。實體驗收以基準值為準。`);
+  return c;
+ }
+ const RES = {ok:"✓ 符合", calc:"自動計算", warn:"⚠ 不符合", note:"提示", error:"✕ 錯誤"};
+ function showChecks(c){
+  $("checkRows").innerHTML = c.map(k=>`<tr><td class="code">${k.id}</td><td>${k.name}</td><td>${k.rule}</td><td class="now">${k.now}</td><td><span class="res ${k.level}">${RES[k.level]}</span></td><td>${k.handling}</td></tr>`).join("");
+  const box = (id, list) => { const el=$(id); el.classList.toggle("show", list.length>0); el.innerHTML = list.length ? `<ul>${list.map(t=>`<li>${t}</li>`).join("")}</ul>` : ""; };
+  box("warning", c.filter(k=>k.alert && (k.level==="error"||k.level==="warn")).map(k=>k.alert));
+  box("refNote", c.filter(k=>k.alert && k.level==="note").map(k=>k.alert));
+ }
+
+ // ---- 整體外觀 ov：第三角法，一個圖框 ----
+ // ov-1 俯視圖在上、ov-2 正視圖在下（同一中心線 cx、同一比例），ov-3 右側視圖預留在 ov-2 右邊。
+ // 兩圖之間不放任何文字：P03 直徑標在俯視圖上方，圖名 ov-1 放左上、ov-2 放左下。
+ // 版面隨比例自動排：預設比例（畫面）下 cx=220、P01 尺寸線 dx=360、ov-3 左緣 x=452、圖框寬 640；
+ // 圖面輸出用較大的比例時，中心線、P01 尺寸線與 ov-3 一起往右移，圖框加寬，避免互相壓到。
+ const OV_W = 640;
+ function drawOverall(v, scale, split){
+  const {H,HH,BD,BT,HD,PD,AH,BH,AD,BI,PL} = v, dA = split?AD:HD, dB = split?BI:HD;
+  const half = Math.max(BD,dA,dB,PD,v.TD||0)*scale/2, cx = Math.max(220, 130+half), dx = Math.max(360, cx+half+50), cxR = dx+92+half, W = Math.max(OV_W, Math.ceil(cxR+half+40));
+  const bw=BD*scale, aw=dA*scale, gw=dB*scale, pw=PD*scale, xb=cx-bw/2, xa=cx-aw/2, xg=cx-gw/2, xp=cx-pw/2;
+
+  // ov-1 俯視圖：直徑只標在這裡
+  const ra=aw/2, rg=gw/2, rb=bw/2, rp=pw/2, rm=Math.max(ra,rg), R=Math.max(rb,rm,rp), hidden=rp<=rm, dyt=58, cy=dyt+24+R;
+  let t = circ(cx,cy,rb,"shape");
+  if(!hidden) t += circ(cx,cy,rp,"shape");
+  if(split){ if(rg>=ra) t += circ(cx,cy,rg,"shape"); t += circ(cx,cy,ra,"shape"); if(rg<ra) t += circ(cx,cy,rg,"hid"); } else t += circ(cx,cy,ra,"shape");
+  if(hidden) t += circ(cx,cy,rp,"hid");
+  t += axes(cx,cy,R);
+  t += ln(cx-rb,cy-3,cx-rb,dyt-5,"ext")+ln(cx+rb,cy-3,cx+rb,dyt-5,"ext")+dimH(dyt,cx-rb,cx+rb,`${pc("P03")} Ø${f(BD)} [基準]`);
+  const lx = cx+R+16;
+  t += split ? lead(cx,cy,ra,-50,lx,cy-R*0.6,`${pc("P23")} a Ø${f(AD)}`)+lead(cx,cy,rg,20,lx,cy+R*0.25,`${pc("P24")} b Ø${f(BI)}`)+lead(cx,cy,rp,65,lx,cy+R*0.8,`${pc("P05")} c Ø${f(PD)}`)
+             : lead(cx,cy,ra,-45,lx,cy-R*0.45,`${pc("P04")} a+b Ø${f(HD)}`)+lead(cx,cy,rp,45,lx,cy+R*0.45,`${pc("P05")} c Ø${f(PD)}`);
+
+  // ov-2 正視圖：高度只標在這裡
+  // 由上而下：露出的外螺牙段（P29 = P12 − P21，寬 P09；a 旋到底後螺紋頂端突出 a 上方）→ a（P21，坐在 b 本體上）→ b 本體（P22）→ 燈桿 → 底座
+  const EX = split ? Math.max(0, v.exposed) : 0, tw=v.TD*scale, xt=cx-tw/2;
+  const yt=cy+R+46, y1=yt+HH*scale, y2=y1+PL*scale, y3=y2+BT*scale, ye=yt+EX*scale, ya=ye+AH*scale;   // yt＝最頂端；ye＝a 頂面；ya＝a 底面＝b 本體頂面
+  let s = split ? (EX>0?rc(xt,yt,tw,EX*scale):"")+rc(xa,ye,aw,AH*scale)+rc(xg,ya,gw,BH*scale) : rc(xa,yt,aw,HH*scale);
+  s += rc(xp,y1,pw,PL*scale)+rc(xb,y2,bw,BT*scale);
+  s += ln(cx,yt-18,cx,y3+18,"axis");
+  const sx=90;
+  const xTopR = split&&EX>0 ? xt+tw : xa+aw, xTopL = split&&EX>0 ? xt : xa;
+  s += ln(xTopR+3,yt,dx+4,yt,"ext")+ln(xb+bw+3,y3,dx+4,y3,"ext")+dimV(dx,yt,y3,`${pc("P01")} H ${f(H)}`,"r")+tx(dx+7,(yt+y3)/2+18,"[基準]","start");   // 「[基準]」另起一行，否則會超出 440 寬的圖框
+  s += ln(xTopL-3,yt,sx-4,yt,"ext")+(split?(EX>0?ln(xa-3,ye,sx-4,ye,"ext"):"")+ln(Math.min(xa,xg)-3,ya,sx-4,ya,"ext"):"")+ln((split?xg:xa)-3,y1,sx-4,y1,"ext")+ln(xb-3,y2,sx-4,y2,"ext")+ln(xb-3,y3,sx-4,y3,"ext");
+  // 左側尺寸鏈由上而下：P29（露出）→ P21（a）→ P22（b）→ P06 → P20
+  s += (split ? (EX>0?dimV(sx,yt,ye,`${pc("P29")} 露出 ${f(EX)}`,"l"):"")+dimV(sx,ye,ya,`${pc("P21")} a ${f(AH)}`,"l")+dimV(sx,ya,y1,`${pc("P22")} b ${f(BH)}`,"l") : dimV(sx,yt,y1,`${pc("P02")} a+b ${f(HH)}`,"l"))
+     + dimV(sx,y1,y2,`${pc("P06")} c ${f(PL)}`,"l")+dimV(sx,y2,y3,`${pc("P20")} d ${f(BT)}`,"l");
+  // ov-3 右側視圖（R18 完成，原為預留）：第三角法排在正視圖右邊、和 ov-2 同高對齊、同比例。
+  // 物件各部位皆為同軸圓形（P07、P08 已確認），從右側看的外形與 ov-2 相同；由同一組參數繪製。
+  // 高度只標在 ov-2、直徑只標在 ov-1，ov-3 不重複標註。
+  const sy2=y3+18, xR = x => cxR + (x - cx);
+  let side = split ? (EX>0?rc(xR(xt),yt,tw,EX*scale):"")+rc(xR(xa),ye,aw,AH*scale)+rc(xR(xg),ya,gw,BH*scale) : rc(xR(xa),yt,aw,HH*scale);
+  side += rc(xR(xp),y1,pw,PL*scale)+rc(xR(xb),y2,bw,BT*scale)+ln(cxR,yt-18,cxR,y3+18,"axis");
+
+  const labels = tx(20,20,"ov-1 俯視圖 / Top view","start","vlabel")+tx(20,sy2+26,"ov-2 正視圖 / Front view","start","vlabel")+tx(cxR-half,sy2+26,"ov-3 右側視圖 / Right view","start","vlabel");
+  setSvg("overallSvg",W,sy2+36,`<g data-view="ov-1">${t}</g><g data-view="ov-2">${s}</g><g data-view="ov-3">${side}</g>${labels}`);
+  $("topNote").innerHTML = "ov-1 各部位輪廓皆為圓形，且圓心為同一點（已確認）。因此輪廓相對於中心點對稱；輪廓以外的特徵未提供，不在此判定範圍。<br>ov-1: all outlines are circular and share one centre point (confirmed). The outlines are therefore symmetric about the centre; features beyond the outlines were not provided and are not assessed.<br>ov-3 右側視圖：各部位為同軸圓形，從右側看的外形與 ov-2 相同；尺寸只標在 ov-1、ov-2，不重複標註。 / ov-3: coaxial round parts, so the right view matches ov-2; dimensions are not repeated.";
+ }
+
+ // ---- a、b 零件圖：與整體圖同一個 mm→px 比例，再乘上使用者選的倍率 ----
+ // ---- 機構架構 as（R21）：等角立體示意 NTS ----
+ // 由同一組參數產生：每個圓柱的直徑、高度都來自 P03、P20、P05、P06、P16、P30、P24、P22、P09、P12、P23、P21；不另外輸入。
+ // as-1 組合立體圖：零件依實際上下關係疊放。as-2 爆炸立體圖：只沿軸線把零件分開（固定間距），零件本身尺寸不變。
+ // b 與 c 為一體（IMG_9242：body = b + c），爆炸圖中不分開。螺紋規格、中心孔深度未知，只寫「待確認」，不畫內部。
+ function drawMech(v, scale){
+  // R22 修正：任何一個需要的尺寸空白或不合理時，不畫（R21 漏了這個檢查，P09 或 P30 空白時會產生 NaN 座標）
+  const need = [v.BD,v.BT,v.PD,v.PL,v.BI,v.BH,v.TD,v.TH,v.AD,v.AH,v.CTD,v.CTL];
+  if(!need.every(pos)){ blank("asSvg","資料不足 / Insufficient data"); setNotes("asNotes",["as-1、as-2：P03、P20、P05、P06、P24、P22、P09、P12、P23、P21、P16、P30 都須大於 0 才能畫立體示意。"]); return; }
+  const sc = scale*0.8, RY = 0.35;                 // NTS：取整體圖比例的 0.8 倍，讓兩張立體圖並排仍放得進 640 寬；橢圓扁率為示意
+  const ell = (cx,y,r,cls) => `<ellipse class="${cls}" cx="${cx}" cy="${y}" rx="${r}" ry="${r*RY}"/>`;
+  // 一段圓柱：yTop＝頂面中心、h＝高。先畫側面，再畫底面前半弧，最後畫頂面（由下往上依序呼叫，上面的零件會蓋住下面的頂面）
+  const cyl = (cx,yTop,d,h,part,hollowD) => { const r=d*sc/2, H=h*sc;
+   let o = `<rect class="fillonly" x="${cx-r}" y="${yTop}" width="${2*r}" height="${H}"/>`
+     + `<path class="shape" fill="none" d="M ${cx-r} ${yTop+H} A ${r} ${r*RY} 0 0 0 ${cx+r} ${yTop+H}"/>`
+     + ln(cx-r,yTop,cx-r,yTop+H,"shape")+ln(cx+r,yTop,cx+r,yTop+H,"shape")+ell(cx,yTop,r,"shape");
+   if(hollowD) o += ell(cx,yTop,hollowD*sc/2,"hole");
+   return `<g data-part="${part}" data-h="${H}">${o}</g>`; };
+  const balloon = (x0,y0,bx,by,t) => ln(x0,y0,bx-9,by,"dim")+`<circle class="bal" cx="${bx}" cy="${by}" r="9"/>`+tx(bx,by+4,t,"middle","baltxt");
+  const R0 = Math.max(v.BD, v.AD, v.BI, v.PD)*sc/2;                 // 最寬半徑（底座）
+  const EX = Math.max(0, v.exposed);
+  // 組合：由下往上的高度位置（y 軸向下，基準線 yB＝底座底面）
+  const view = (cx, yB, explode) => {
+   const G = explode ? 34 : 0;                                       // 爆炸間距（固定 px，不改尺寸）
+   const yD = yB - v.BT*sc;                                          // d 頂面
+   const yCthread = yD + (explode ? 0 : v.CTL*sc);                   // c 螺紋段：組合時藏在 d 中心孔裡（不畫）
+   const yCbot = yD - G;                                             // 燈桿可見段底面（爆炸時再往上 G）
+   const yBbot = yCbot - v.PL*sc;                                    // b 本體底面＝燈桿頂
+   const yBtop = yBbot - v.BH*sc, yTtop = yBtop - v.TH*sc;           // b 本體頂面、外螺紋段頂面
+   const yAbot = yBtop - G, yAtop = yAbot - v.AH*sc;                 // a：組合時坐在 b 本體上；爆炸時往上 G
+   let o = cyl(cx, yD, v.BD, v.BT, "d", explode ? v.CTD : 0);        // d（爆炸時露出中心孔）
+   if(explode) o += cyl(cx, yCbot, v.CTD, v.CTL, "c-thread");         // c 底部螺紋段（爆炸時才看得到）
+   o += cyl(cx, yBbot, v.PD, v.PL, "c") + cyl(cx, yBtop, v.BI, v.BH, "b");
+   o += explode ? cyl(cx, yTtop, v.TD, v.TH, "b-thread") + cyl(cx, yAtop, v.AD, v.AH, "a", v.TD)
+                : cyl(cx, yAtop, v.AD, v.AH, "a") + (EX>0 ? cyl(cx, yTtop, v.TD, EX, "b-thread") : "");
+   const top = Math.min(yAtop, yTtop) - R0*RY - 14;
+   o += ln(cx, top, cx, yB + R0*RY + 14, "axis");
+   // 零件編號（氣球）：拉到右側
+   const bx = cx + R0 + 28, rA=v.AD*sc/2, rB=v.BI*sc/2, rP=v.PD*sc/2, rD=v.BD*sc/2;
+   o += balloon(cx+rA, (yAtop+yAbot)/2, bx, (yAtop+yAbot)/2, "a")
+      + balloon(cx+rB, (yBtop+yBbot)/2, bx, (yBtop+yBbot)/2 + (explode?0:14), "b")
+      + balloon(cx+rP, (yBbot+yCbot)/2, bx, (yBbot+yCbot)/2, "c")
+      + balloon(cx+rD*0.9, yD+v.BT*sc/2, bx, yD+v.BT*sc/2+16, "d");
+   if(explode){                                                     // 接合說明（數值由參數帶出）
+    o += tx(bx+16, yAbot+G/2+4, `a→b 外螺紋旋合 P28＝${f(v.engage)}`, "start", "jtxt");
+    o += tx(bx+16, yD-G/2+4, `c 螺紋 Ø${f(v.CTD)}×${f(v.CTL)}→d 中心孔（孔深待確認）`, "start", "jtxt");
+   }
+   return {svg:o, top, bottom: yB + R0*RY};
+  };
+  const cx1 = 40 + R0, cx2 = cx1 + 2*R0 + 110, yB = 40 + (v.H + 34*3/sc + v.CTL)*sc;   // 兩張圖同一條底線
+  const A = view(cx1, yB, false), B = view(cx2, yB, true);
+  const W = Math.max(640, Math.ceil(cx2 + R0 + 28 + 16 + 215)), Hh = Math.max(A.bottom, B.bottom) + 44;
+  const lab = tx(20, Hh-14, "as-1 組合立體圖（NTS）/ Assembly", "start", "vlabel") + tx(cx2-R0, Hh-14, "as-2 爆炸立體圖（NTS）/ Exploded", "start", "vlabel");
+  setSvg("asSvg", W, Hh, `<g data-view="as-1">${A.svg}</g><g data-view="as-2">${B.svg}</g>${lab}`);
+  setNotes("asNotes", ["as-1、as-2：等角立體示意，NTS（不按比例），只表達零件編號、位置、軸線與接合，不可拿來量尺寸；尺寸以 ov、a、b、c、d 的正投影圖為準。",
+   "as-2：零件只沿軸線分開（固定間距），零件本身的直徑與高度和 as-1 相同。b 與 c 為一體（手繪 IMG_9242：body = b + c），所以不分開。",
+   "a 是中空件（as-2 頂面可看到 P09 內孔）；c 的螺紋段組合時藏在 d 的中心孔內，只在 as-2 畫出。螺紋規格、中心孔深度待確認，內部構造不畫。"]);
+ }
+
+ function drawParts(v, scale, zOverride){
+  const zSel = zOverride || Number($("zoom").value) || 1, dMax = Math.max(v.AD||0, v.BI||0, v.TD||0);
+  const fits = z => dMax*scale*z/2 <= 100;           // 440 寬的圖框裡，零件半徑最多 100 才放得下左右標註
+  let z = zSel; while(z>1 && !fits(z)) z/=2;
+  const s = scale*z, R = dMax*s/2, wide = R>100, W = wide ? Math.ceil(2*R+240) : 440, cx = wide ? 106+R : 210;
+  $("zoomNote").textContent = wide ? "零件過大，零件圖框已加寬（仍與整體圖同比例）" : z!==zSel ? `${zSel}× 放不下，已自動改為 ${z}×` : z===1 ? "" : `零件圖 ＝ 整體圖 × ${z}`;
+  const aSpec = $("aThreadSpec").value.trim(), bSpec = $("bThreadSpec").value.trim();
+
+  // 每個零件一個圖框（第三角法）：俯視圖在上、立面圖在下，同一條中心線 cx；兩圖之間不夾文字，
+ // 圖名「Bx-1」放左上、「Bx-2」放左下，附註一律放在圖框外（每條附註前標圖號）。
+ const leadBottom = (cy,g,n) => cy + g*n + 10;       // 引線文字（基線 cy+g*n+4）的下緣
+ // R19：零件也是三視圖。立面函式 elevFn(y0, 中心 x, bare) 回傳 {svg, bottom, right, half}；
+ // bare=true 只畫外形、隱藏線、螺紋線與中心線（不標尺寸、不寫字），用來畫右側視圖——和立面圖同一個函式、同一組參數，不會不同步。
+ // 排列（第三角法）：俯視圖在立面圖正上方；右側視圖在立面圖右邊、同高；剖面圖（若有）再往右。圖名放各圖左下，互不重疊。
+ function partFrame(id, cx, Ro, g, nLow, topFn, elevFn, labels, opt={}){
+  const cy = Math.max(Ro+40, g+40, opt.topMin||0);     // 俯視圖：圓心；上方留給圖名、引線與剖切符號
+  const topBottom = Math.max(cy+Ro+10, leadBottom(cy,g,nLow));
+  const top = topFn(cy);
+  const y0 = topBottom + 30;                           // 立面圖頂端；中心線從 y0−12 開始
+  const E = elevFn(y0, cx, false), bottom = E.bottom, LW = 170;
+  const name = i => labels[i].split(" ")[0];
+  let lab = tx(20,20,labels[0],"start","vlabel") + tx(20,bottom+22,labels[1],"start","vlabel"), more = "", labEnd = 20+LW, x = E.right + 36, right = E.right;
+  const placeLabel = (left, text) => { const lx = Math.max(left, labEnd+16); lab += tx(lx,bottom+22,text,"start","vlabel"); labEnd = lx+LW; return lx; };
+  if(opt.side){                                        // 右側視圖（labels[2]）
+   const cxS = x + E.half, S = elevFn(y0, cxS, true);
+   more += `<g data-view="${name(2)}">${S.svg}</g>`;
+   placeLabel(cxS - E.half, labels[2]);
+   right = Math.max(right, S.right); x = Math.max(S.right, cxS + E.half) + 36;
+  }
+  if(opt.extra){                                       // 剖面圖等（labels 最後一個）
+   const k = labels.length-1, ex = opt.extra(y0, x);
+   more += `<g data-view="${name(k)}">${ex.svg}</g>`;
+   placeLabel(ex.left, labels[k]);
+   right = Math.max(right, ex.right);
+  }
+  right = Math.max(right, labEnd);
+  return {html:`<g data-view="${name(0)}">${top}</g><g data-view="${name(1)}">${E.svg}</g>${more}${lab}`, h:bottom+32, right};
+ }
+
+ // a 固定單元：a-1 俯視圖＋a-2 立面圖
+  if(pos(v.AD) && pos(v.AH) && pos(v.TD) && v.TD < v.AD){
+   // a-1 加剖切線 A–A（沿水平中心線，箭頭朝上＝由前往後看，對應 a-3 剖面圖）；引線往右移，讓出剖切符號的位置。
+   const Ro=v.AD*s/2, Ri=v.TD*s/2, g=Math.max(Ro*0.8,16), lx=cx+Ro+44, ce=Ro+10;
+   const aw3=v.AD*s, ah3=v.AH*s, tw3=v.TD*s;
+   const cutMark = cy => [-1,1].map(d => { const xi=cx+d*ce, xo=cx+d*(ce+12);
+      return ln(Math.min(xi,xo),cy,Math.max(xi,xo),cy,"cut")+ln(xo,cy,xo,cy-12,"dim")+ar(xo,cy-14,0,-1)+tx(xo,cy-20,"A","middle","cutlbl"); }).join("");
+   // 剖切符號（A、箭頭）在水平中心線上方，所以三條引線都從中心線下方拉出，文字依序排在 cy+6、cy+22、cy+38。
+   const fr = partFrame("aSvg", cx, Ro, g, 34/g,
+    cy => circ(cx,cy,Ro,"shape")+circ(cx,cy,Ri,"hole")+axes(cx,cy,Ro)+cutMark(cy)
+        + lead(cx,cy,Ro,20,lx,cy+2,`${pc("P23")} a Ø${f(v.AD)}`)
+        + lead(cx,cy,Ri,50,lx,cy+18,`${pc("P09")} Ø${f(v.TD)} <tspan class="pend">[暫定]</tspan>`)
+        + lead(cx,cy,(Ro+Ri)/2,70,lx,cy+34,`${pc("P10")} t ${f(v.wall)} <tspan class="pend">[暫定]</tspan>`),
+    (y0, cx, bare) => { // 立面只標高度；直徑（P23、P09）只標在 a-1 俯視圖。
+     // a 為中空、內壁為內螺紋：規格未量測前只畫內壁（兩條隱藏線，依 a-1 的 P09 內圓投影），不畫螺紋線。
+     const aw=v.AD*s, ah=v.AH*s, tw=v.TD*s, xl=cx-aw/2-40;
+     let a = rc(cx-aw/2,y0,aw,ah)+ln(cx-tw/2,y0,cx-tw/2,y0+ah,"hid")+ln(cx+tw/2,y0,cx+tw/2,y0+ah,"hid")+ln(cx,y0-12,cx,y0+ah+14,"axis");
+     if(!bare) a += ln(cx-aw/2-3,y0,xl-4,y0,"ext")+ln(cx-aw/2-3,y0+ah,xl-4,y0+ah,"ext")+dimV(xl,y0,y0+ah,`${pc("P21")} a ${f(v.AH)}`,"l");
+     return {svg:a, bottom:y0+ah+14, right:cx+aw/2, half:aw/2};
+    }, ["a-1 俯視圖 / Top view","a-2 立面圖 / Elevation","a-4 右側視圖 / Right view","a-3 剖面圖 A–A / Section"],
+    {topMin:58, side:true, extra: (y0, x0) => {
+     const cx3 = x0 + 34 + aw3/2;
+     // a-3 剖面圖 A–A：a 為中空，兩側壁（單側厚 P10）畫剖面線；內壁為內螺紋，以平行細線示意（規格 P26 待測量）。
+     // 不標尺寸：直徑在 a-1、高度在 a-2 已標過，同一尺寸不重複標註。
+     const wl=(aw3-tw3)/2, xL=cx3-aw3/2, xR=cx3+tw3/2;
+     let t = rc(xL,y0,wl,ah3)+hatch(xL,y0,wl,ah3)+rc(xR,y0,wl,ah3)+hatch(xR,y0,wl,ah3)
+           + threads(cx3-tw3/2,y0,tw3,ah3,"thin")+ln(cx3,y0-12,cx3,y0+ah3+14,"axis")
+           + tx(cx3+aw3/2+8,y0+ah3/2+4,"螺紋暫定","start","pend");
+     return {svg:t, left:cx3-aw3/2, right:cx3+aw3/2+60};
+    }});
+   setSvg("aSvg",Math.max(W,Math.ceil(fr.right+10)),fr.h,fr.html);
+   // 教師 2026-11-24 已確認 P09、P10、a-2 內壁、P28 的意義，紅字附註移除；只有輸入了 P26 規格才顯示。
+   setNotes("aNotes", aSpec ? [`a-3：內螺紋規格 P26 ＝ ${esc(aSpec)}（暫定）。`] : []);
+  } else {
+   blank("aSvg","資料不足 / Insufficient data");
+   setNotes("aNotes",["P23、P21、P09 須大於 0，且 P09 須小於 P23。"]);
+  }
+
+  // b 燈頭：b-1 俯視圖＋b-2 立面圖
+  if(pos(v.BI) && pos(v.BH) && pos(v.TD) && pos(v.TH)){
+   // b-1 的 Ø13 虛線圓＝燈桿 c（P05），從上往下被 b 擋住所以畫隱藏線；燈桿比 b 粗時改畫實線。
+   // b-2 下方的窄柱＝燈桿 c（手繪 IMG_9242：body = b + c），用 P05 畫一段並加折斷線，長度不標（全長 P06 標在 ov-2）。
+   const Rb=v.BI*s/2, Rt=v.TD*s/2, Rp=v.PD*s/2, Ro=Math.max(Rb,Rt,Rp), g=Math.max(Ro*0.8,16), lx=cx+Ro+16;
+   const fr = partFrame("bSvg", cx, Ro, g, 1.5,
+    cy => (Rt<=Rb ? circ(cx,cy,Rb,"shape")+circ(cx,cy,Rt,"shape") : circ(cx,cy,Rt,"shape")+circ(cx,cy,Rb,"hid"))
+        + circ(cx,cy,Rp, Rp<=Math.max(Rb,Rt) ? "hid" : "shape") + axes(cx,cy,Ro)
+        + lead(cx,cy,Rb,-50,lx,cy-g,`${pc("P24")} b Ø${f(v.BI)}`)
+        + lead(cx,cy,Rt,20,lx,cy+g*0.5+4,`${pc("P09")} Ø${f(v.TD)} <tspan class="pend">[暫定]</tspan>`)
+        + lead(cx,cy,Rp,60,lx,cy+g*1.5+4,`${pc("P05")} c Ø${f(v.PD)}`),
+    (y0, cx, bare) => { // 立面只標高度；直徑（P24、P09、P05）只標在 b-1 俯視圖。
+     const tw=v.TD*s, th=v.TH*s, bw=v.BI*s, bh=v.BH*s, pw=v.PD*s, yb=y0+th+bh, sl=Math.max(26,Math.min(60,12*s)), ye=yb+sl,
+           half=Math.max(bw,tw)/2, xl=cx-Math.max(half,pw/2)-40, xr=cx+Math.max(half,pw/2)+56;
+     let b = rc(cx-tw/2,y0,tw,th)+threads(cx-tw/2,y0,tw,th,"thin")+rc(cx-bw/2,y0+th,bw,bh);
+     b += rc(cx-pw/2,yb,pw,sl,"fillonly")+ln(cx-pw/2,yb,cx-pw/2,ye,"shape")+ln(cx+pw/2,yb,cx+pw/2,ye,"shape")
+        + `<polyline class="thin" points="${cx-pw/2-9},${ye} ${cx-3},${ye} ${cx-1},${ye-7} ${cx+1},${ye+7} ${cx+3},${ye} ${cx+pw/2+9},${ye}"/>`;
+     b += ln(cx,y0-12,cx,ye+14,"axis");
+     const outer = Math.max(half, pw/2+9);
+     if(bare) return {svg:b, bottom:ye+14, right:cx+outer, half:outer};
+     b += ln(cx-tw/2-3,y0,xl-4,y0,"ext")+ln(cx-half-3,y0+th,xl-4,y0+th,"ext")+ln(cx-bw/2-3,yb,xl-4,yb,"ext")
+        + dimV(xl,y0,y0+th,`${pc("P12")} ${f(v.TH)}`,"l")+dimV(xl,y0+th,yb,`${pc("P22")} ${f(v.BH)}`,"l");
+     b += ln(cx+tw/2+3,y0,xr+4,y0,"ext")+ln(cx+bw/2+3,yb,xr+4,yb,"ext")+dimV(xr,y0,yb,`${pc("P25")} b ${f(v.bFull)}`,"r");
+     b += tx(cx+tw/2+6,y0+th/2+4,"螺紋暫定","start","pend");
+     return {svg:b, bottom:ye+14, right:Math.max(xr+70, cx+tw/2+60), half:outer};
+    }, ["b-1 俯視圖 / Top view","b-2 立面圖 / Elevation","b-3 右側視圖 / Right view"], {side:true});
+   setSvg("bSvg",Math.max(W,Math.ceil(fr.right+10)),fr.h,fr.html);
+   // 教師 2026-11-24 已確認 P24、Ø13 虛線圓、下方窄柱、外螺紋表達，紅字附註移除；只有輸入了 P27 規格才顯示。
+   setNotes("bNotes", bSpec ? [`b-2：外螺紋規格 P27 ＝ ${esc(bSpec)}（暫定）。`] : []);
+  } else {
+   blank("bSvg","資料不足 / Insufficient data");
+   setNotes("bNotes",["P24、P22、P09、P12 須大於 0。"]);
+  }
+
+  // c 燈桿：c-1 俯視圖＋c-2 立面圖。中空管（壁厚 P13、內孔 P14 貫穿），底部外螺紋段（外徑 P16、長 P30）。
+  if(pos(v.PD) && pos(v.CW) && v.CB > 0 && pos(v.CTD) && v.CTD > v.CB && pos(v.CTL) && v.PL > 0){
+   // R20：c-1 加剖切線 B–B（沿水平中心線，箭頭朝上＝由前往後看，對應 c-4 剖面圖）；引線全部改從中心線下方拉出，避開剖切符號。
+   const Ro=Math.max(v.PD,v.CTD)*s/2, Rp=v.PD*s/2, Rt=v.CTD*s/2, Ri=v.CB*s/2, g=Math.max(Ro*0.8,16), lx=cx+Ro+44, ce=Ro+10;
+   const cutB = cy => [-1,1].map(d => { const xi=cx+d*ce, xo=cx+d*(ce+12);
+      return ln(Math.min(xi,xo),cy,Math.max(xi,xo),cy,"cut")+ln(xo,cy,xo,cy-12,"dim")+ar(xo,cy-14,0,-1)+tx(xo,cy-20,"B","middle","cutlbl"); }).join("");
+   // c 立面、右側視圖、剖面共用同一組高度（燈桿過長時中段同樣以折斷線省略）
+   const cg = () => { const pw=v.PD*s, bw=v.CB*s, tw=v.CTD*s, L=v.PL*s, th=v.CTL*s, cut = L > 140, h1 = 50, gap = 16; return {pw,bw,tw,L,th,cut,h1,gap}; };
+   const fr = partFrame("cSvg", cx, Ro, g, 50/g,
+    cy => circ(cx,cy,Rp,"shape") + circ(cx,cy,Rt, Rt<=Rp?"hid":"shape") + circ(cx,cy,Ri,"hole") + axes(cx,cy,Ro) + cutB(cy)
+        + lead(cx,cy,Rp,15,lx,cy+2,`${pc("P05")} c Ø${f(v.PD)}`)
+        + lead(cx,cy,Rt,35,lx,cy+18,`${pc("P16")} 螺紋段 Ø${f(v.CTD)}`)
+        + lead(cx,cy,Ri,55,lx,cy+34,`${pc("P14")} 內孔 Ø${f(v.CB)}`)
+        + lead(cx,cy,(Rp+Ri)/2,75,lx,cy+50,`${pc("P13")} t ${f(v.CW)}`),
+    (y0, cx, bare) => { // 立面只標高度：P06（燈桿長，中段以折斷線省略、數值為實長）、P30（螺紋段長）。
+     const pw=v.PD*s, bw=v.CB*s, tw=v.CTD*s, L=v.PL*s, th=v.CTL*s, cut = L > 140, h1 = 50, gap = 16;
+     const yb = y0 + (cut ? h1+gap+50 : L), xl=cx-Math.max(pw,tw)/2-40;
+     const side = (ya,yz) => rc(cx-pw/2,ya,pw,yz-ya,"fillonly")+ln(cx-pw/2,ya,cx-pw/2,yz,"shape")+ln(cx+pw/2,ya,cx+pw/2,yz,"shape")
+                         + ln(cx-bw/2,ya,cx-bw/2,yz,"hid")+ln(cx+bw/2,ya,cx+bw/2,yz,"hid");
+     const zig = y => `<polyline class="thin" points="${cx-pw/2-9},${y} ${cx-3},${y} ${cx-1},${y-6} ${cx+1},${y+6} ${cx+3},${y} ${cx+pw/2+9},${y}"/>`;
+     let c = ln(cx-pw/2,y0,cx+pw/2,y0,"shape");
+     c += cut ? side(y0,y0+h1)+zig(y0+h1)+side(y0+h1+gap,yb)+zig(y0+h1+gap) : side(y0,yb);
+     c += ln(cx-pw/2,yb,cx+pw/2,yb,"shape");
+     c += rc(cx-tw/2,yb,tw,th)+threads(cx-tw/2,yb,tw,th,"thin")+ln(cx-bw/2,yb,cx-bw/2,yb+th,"hid")+ln(cx+bw/2,yb,cx+bw/2,yb+th,"hid");
+     c += ln(cx,y0-12,cx,yb+th+14,"axis");
+     const outer = Math.max(pw,tw)/2+9;
+     if(bare) return {svg:c, bottom:yb+th+14, right:cx+outer, half:outer};
+     c += ln(cx-pw/2-3,y0,xl-4,y0,"ext")+ln(cx-pw/2-3,yb,xl-4,yb,"ext")+ln(cx-tw/2-3,yb+th,xl-4,yb+th,"ext")
+        + dimV(xl,y0,yb,`${pc("P06")} c ${f(v.PL)}`,"l")+dimV(xl,yb,yb+th,`${pc("P30")} ${f(v.CTL)}`,"l");
+     c += tx(cx+Math.max(pw,tw)/2+8,yb+th/2+4,"螺紋暫定","start","pend");
+     return {svg:c, bottom:yb+th+14, right:cx+Math.max(pw,tw)/2+60, half:outer};
+    }, ["c-1 俯視圖 / Top view","c-2 立面圖 / Elevation","c-3 右側視圖 / Right view","c-4 剖面圖 B–B / Section"],
+    {topMin:58, side:true, extra: (y0, x0) => {
+     // c-4 剖面圖 B–B（R20）：依教師 11/24 裁定，c 是中空管（壁厚 P13、內孔 P14 從上貫穿到下），底部外螺紋段外徑 P16、長 P30、壁厚 P15。
+     // 管壁與螺紋段壁畫剖面線，內孔留白；螺紋段外側以細線示意（規格未量測）。不標尺寸：直徑在 c-1、高度在 c-2。
+     const {pw,bw,tw,th,cut,h1,gap} = cg(), outer = Math.max(pw,tw)/2+9, cx4 = x0 + 34 + outer, yb = y0 + (cut ? h1+gap+50 : v.PL*s);
+     const ww = (pw-bw)/2, tww = (tw-bw)/2;
+     const walls = (ya,yz) => [cx4-pw/2, cx4+bw/2].map(x => rc(x,ya,ww,yz-ya)+hatch(x,ya,ww,yz-ya)).join("");
+     const zig = y => `<polyline class="thin" points="${cx4-pw/2-9},${y} ${cx4-3},${y} ${cx4-1},${y-6} ${cx4+1},${y+6} ${cx4+3},${y} ${cx4+pw/2+9},${y}"/>`;
+     let t = cut ? walls(y0,y0+h1)+zig(y0+h1)+walls(y0+h1+gap,yb)+zig(y0+h1+gap) : walls(y0,yb);
+     t += [cx4-tw/2, cx4+bw/2].map(x => rc(x,yb,tww,th)+hatch(x,yb,tww,th)+threads(x,yb,tww,th,"thin")).join("");
+     t += ln(cx4,y0-12,cx4,yb+th+14,"axis") + tx(cx4+outer+4,yb+th/2+4,"螺紋暫定","start","pend");
+     return {svg:t, left:cx4-outer, right:cx4+outer+60};
+    }});
+   setSvg("cSvg",Math.max(W,Math.ceil(fr.right+10)),fr.h,fr.html);
+   setNotes("cNotes",[]);
+  } else {
+   blank("cSvg","資料不足 / Insufficient data");
+   setNotes("cNotes",["P05、P13、P16、P30 須大於 0，P14 須大於 0，且 P16 須大於 P14。"]);
+  }
+
+  // d 底座：d-1 俯視圖＋d-2 立面圖。教師 11/24：先只畫外形（Ø P03 × 厚 P20）；中心孔直徑＝ P16。
+  // 底座很大（Ø150），放大倍率另外算：放不下時維持較小倍率，仍以整體圖比例為基準。
+  if(pos(v.BD) && pos(v.BT)){
+   let zd = z; while(zd>1 && v.BD*scale*zd/2 > 100) zd/=2;
+   const sd = scale*zd, Ro=v.BD*sd/2, Rh=v.CTD*sd/2, g=Math.max(Ro*0.8,16), Wd=Math.max(440,Math.ceil(2*Ro+240)), cxd=Ro>100?106+Ro:210, lx=cxd+Ro+16;
+   const fr = partFrame("dSvg", cxd, Ro, g, 0.5,
+    cy => circ(cxd,cy,Ro,"shape") + (pos(v.CTD)?circ(cxd,cy,Rh,"hole"):"") + axes(cxd,cy,Ro)
+        + lead(cxd,cy,Ro,-40,lx,cy-g,`${pc("P03")} Ø${f(v.BD)} [基準]`)
+        + (pos(v.CTD)?lead(cxd,cy,Rh,20,lx,cy+g*0.5+4,`${pc("P16")} 中心孔 Ø${f(v.CTD)}`):""),
+    (y0, cx, bare) => {
+     const bw=v.BD*sd, bh=v.BT*sd, xl=cx-bw/2-40;
+     let d = rc(cx-bw/2,y0,bw,bh)+ln(cx,y0-12,cx,y0+bh+14,"axis");
+     if(!bare) d += ln(cx-bw/2-3,y0,xl-4,y0,"ext")+ln(cx-bw/2-3,y0+bh,xl-4,y0+bh,"ext")+dimV(xl,y0,y0+bh,`${pc("P20")} d ${f(v.BT)}`,"l");
+     return {svg:d, bottom:y0+bh+14, right:cx+bw/2, half:bw/2};
+    }, ["d-1 俯視圖 / Top view","d-2 立面圖 / Elevation","d-3 右側視圖 / Right view"], {side:true});
+   setSvg("dSvg",Math.max(Wd,Math.ceil(fr.right+10)),fr.h,fr.html);
+   setNotes("dNotes",["d-2：內部構造（手繪上板 t=3、下方圓座 Ø14 高 12、中心孔深 6）與 P20 = 17 不一致，待實測後再畫；目前只畫外形。"]
+     .concat(zd!==z ? [`d-1、d-2、d-3：底座較大，放大倍率維持 ${zd}×（其他零件圖為 ${z}×）。`] : []));
+  } else {
+   blank("dSvg","資料不足 / Insufficient data");
+   setNotes("dNotes",["P03、P20 須大於 0。"]);
+  }
+ }
+
+ // 螢幕顯示比例：所有圖用同一個「viewBox 單位 → 螢幕 px」倍率 k，
+ // 所以圖框寬度不同（整體外觀 640、零件圖 440）時，畫面上每張圖的 mm 比例仍一致。
+ // R24（教師 2026-12-01）：取消「最多 1」，圖面跟著可用寬度放大到填滿（參數表收合時最明顯）；上限 K_MAX 防止超寬螢幕放得過大。
+ // 只影響畫面；輸出圖紙用自己的比例重畫，不受影響。
+ const SVG_IDS = ["overallSvg","asSvg","aSvg","bSvg","cSvg","dSvg"];
+ const vbW = id => Number($(id).getAttribute("viewBox").split(" ")[2]);
+ const K_MAX = 3;
+ function applyFit(){
+  // 整體外觀卡片跨整列、零件卡片各佔一欄：兩種卡片的可用寬度都要放得下，取較小的倍率給所有圖共用。
+  const avail = $("sheets").clientWidth - 22, cardAvail = $("aSvg").parentElement.clientWidth - 22;
+  const partW = Math.max(vbW("aSvg"), vbW("bSvg"), vbW("cSvg"), vbW("dSvg"));
+  const k = avail > 0 && cardAvail > 0 ? Math.min(K_MAX, avail/vbW("overallSvg"), avail/vbW("asSvg"), cardAvail/partW) : 1;
+  SVG_IDS.forEach(id => { $(id).style.width = (vbW(id)*k).toFixed(2)+"px"; });
+ }
+ function render(){ draw(); applyFit(); updateExport(); }
+
+ function stateOf(v){
+  const base = [v.H,v.HH,v.BD,v.BT,v.HD,v.PD,v.AH,v.BH,v.AD,v.BI];
+  const valid = base.every(x => Number.isFinite(x) && x >= 0) && v.H > 0 && v.BD > 0;
+  const split = valid && v.AH>0 && v.BH>0 && v.AD>0 && v.BI>0 && pos(v.TD) && v.exposed >= -0.05;
+  const ok = valid && !(v.PL<0) && v.HH>0 && v.BT>0 && v.HD>0 && v.PD>0;
+  return {valid, split, ok};
+ }
+ function draw(){
+  const v = read();
+  $("poleLength").textContent = f(v.PL); $("formulaValue").textContent = `${f(v.H)} − ${f(v.HH)} − ${f(v.BT)} = ${f(v.PL)} mm`;
+  $("aWall").textContent = f(v.wall); $("aWallValue").textContent = `(${f(v.AD)} − ${f(v.TD)}) ÷ 2 = ${f(v.wall)} mm`;
+  $("bFullLength").textContent = f(v.bFull); $("bFullValue").textContent = `${f(v.BH)} + ${f(v.TH)} = ${f(v.bFull)} mm`;
+  $("threadEngage").textContent = f(v.engage);
+  $("poleBore").textContent = f(v.CB); $("poleBoreValue").textContent = `${f(v.PD)} − 2 × ${f(v.CW)} = ${f(v.CB)} mm`;
+  $("cThreadWall").textContent = f(v.CTW); $("cThreadWallValue").textContent = `(${f(v.CTD)} − ${f(v.CB)}) ÷ 2 = ${f(v.CTW)} mm`;
+  $("cThreadBore").textContent = f(v.CTB);
+  $("headHeight").textContent = f(v.HH); $("p02Value").textContent = `${f(v.TH)} + ${f(v.BH)} = ${f(v.HH)} mm`;
+  $("threadExposed").textContent = f(v.exposed); $("exposedValue").textContent = `${f(v.TH)} − ${f(v.AH)} = ${f(v.exposed)} mm`;
+  const {valid, split, ok} = stateOf(v);
+  showChecks(buildChecks(v, valid, split));
+  if(!ok){
+   const msg = "資料不足 / Insufficient data";
+   setSvg("overallSvg",OV_W,260,tx(OV_W/2,130,msg)); $("topNote").textContent = "";
+   ["asSvg","aSvg","bSvg","cSvg","dSvg"].forEach(id => blank(id,msg)); ["asNotes","aNotes","bNotes","cNotes","dNotes"].forEach(id => setNotes(id,[]));
+   $("zoomNote").textContent = "整體圖無法計算比例，零件圖暫不繪製";
+   $("paramDetails").open = true;   // R23：圖上沒有尺寸可點，打開完整參數表讓使用者修正
+   return;
+  }
+  // One mm-to-px scale shared by every view, limited by both height and widest diameter so nothing is clipped or stretched.
+  const scale = Math.min(300/v.H, 220/Math.max(v.BD, split?v.AD:v.HD, split?v.BI:v.HD, v.PD));
+  drawOverall(v, scale, split);
+  drawMech(v, scale);
+  drawParts(v, scale);
+  markEditable();
+ }
+
+ // ===================== R23：圖上直接輸入 =====================
+ // 畫完畫面上的圖之後，把帶參數編碼的尺寸文字加上框：藍框可輸入、橘框固定基準、灰框推導值。
+ // 輸出圖紙由 renderSheet() 直接呼叫 drawOverall／drawMech／drawParts 取內容，不經過這一步，所以 PDF／JPEG／DXF 不含這些框。
+ // 輸入仍寫回完整參數表裡的同一個輸入欄（data-code），所以同一參數在不同圖上的框自動同步，連動規則不變。
+ const rowOf = code => { const td = [...document.querySelectorAll("#paramPanel td.code")].find(x => x.textContent.trim() === code); return td ? td.parentElement : null; };
+ const numInput = code => document.querySelector(`#paramPanel input[type=number][data-code="${code}"]`);
+ function kindOf(code){
+  const inp = numInput(code);
+  if(inp) return inp.disabled ? "lock" : "edt";
+  const row = rowOf(code);
+  return row && row.querySelector(".readonly[id]") ? "drv" : null;
+ }
+ function markEditable(){
+  const NS = "http://www.w3.org/2000/svg";
+  SVG_IDS.forEach(id => {
+   $(id).querySelectorAll("tspan.pcode").forEach(ts => {
+    const t = ts.parentNode, code = ts.textContent.trim();
+    if(!t || t.tagName.toLowerCase() !== "text" || t.dataset.code) return;
+    const kind = kindOf(code); if(!kind) return;
+    t.dataset.code = code; t.classList.add("ed-"+kind);
+    t.setAttribute("tabindex","0"); t.setAttribute("role","button");
+    t.setAttribute("aria-label", kind==="edt" ? `${code}：點選輸入數值` : kind==="lock" ? `${code}：固定基準，先解除鎖定` : `${code}：推導值，點選看公式`);
+    const b = t.getBBox(), r = document.createElementNS(NS,"rect");
+    r.setAttribute("class","edbox ed-"+kind); r.dataset.code = code;
+    r.setAttribute("x",(b.x-2.5).toFixed(1)); r.setAttribute("y",(b.y-1.5).toFixed(1));
+    r.setAttribute("width",(b.width+5).toFixed(1)); r.setAttribute("height",(b.height+3).toFixed(1)); r.setAttribute("rx","3");
+    t.parentNode.insertBefore(r, t);
+   });
+  });
+ }
+ const pop = document.createElement("div"); pop.id = "edPop"; pop.className = "edpop"; pop.hidden = true; document.body.appendChild(pop);
+ const closePop = () => { pop.hidden = true; pop.className = "edpop"; pop.innerHTML = ""; };
+ // R24：圖面放大後尺寸字也變大，輸入框的字級跟著圖上文字的高度（13–28 px），投影時才看得清楚
+ function placePop(t){ const r = t.getBoundingClientRect(); pop.style.fontSize = Math.max(13, Math.min(28, r.height * 0.85)).toFixed(1) + "px"; pop.style.left = Math.max(4, r.left + scrollX - 6) + "px"; pop.style.top = (r.top + scrollY - 6) + "px"; }
+ function openEditor(t){
+  const code = t.dataset.code, svgId = t.ownerSVGElement && t.ownerSVGElement.id;
+  closePop(); placePop(t);
+  if(t.classList.contains("ed-edt")){
+   const inp = numInput(code);
+   pop.innerHTML = `<label><b style="color:#24568c">${code}</b> <input type="number" step="0.1" value="${esc(inp.value)}" aria-label="${code} 數值（mm）"> mm</label><span class="edhint">Enter 確定・Esc 取消</span>`;
+   pop.hidden = false;
+   const e = pop.querySelector("input"); e.focus(); e.select();
+   let done = false;
+   const finish = save => {
+    if(done) return; done = true;
+    const s = e.value.trim();
+    closePop();
+    // 空白或不是數字＝取消（不替使用者改值）；其他數值照寫回，警告仍由連動檢查顯示。
+    if(save && s !== "" && Number.isFinite(Number(s)) && s !== inp.value){ inp.value = s; inp.dispatchEvent(new Event("input",{bubbles:true})); }
+    const again = svgId && $(svgId).querySelector(`text[data-code="${code}"]`); if(again) again.focus();
+   };
+   e.addEventListener("keydown", ev => { if(ev.key==="Enter"){ ev.preventDefault(); finish(true); } else if(ev.key==="Escape"){ ev.preventDefault(); finish(false); } });
+   e.addEventListener("blur", () => finish(true));
+  } else {
+   const row = rowOf(code), name = row ? row.children[1].firstChild.textContent.trim() : "";
+   // 參數表的公式欄用 <br> 分行（公式／代入值），收合時拿不到 innerText，所以把 <br> 換成「；」再取文字
+   const flat = x => { const c = x.cloneNode(true); c.querySelectorAll("br").forEach(b => b.replaceWith("；")); return c.textContent.trim(); };
+   const fm = row ? [...row.querySelectorAll(".formula")].map(flat).join("；") : "";
+   pop.className = "edpop info";
+   pop.innerHTML = t.classList.contains("ed-lock")
+    ? `<b>${code}</b> ${esc(name)}：固定基準（實體驗收位置），目前鎖定。<br>要改請先勾選上方「解除基準鎖定」，再點一次。`
+    : `<b>${code}</b> ${esc(name)}：推導值，不能直接輸入。<br><span class="edhint">${esc(fm)}</span>`;
+   pop.hidden = false;
+  }
+ }
+ $("sheets").addEventListener("click", ev => {
+  const el = ev.target.closest && ev.target.closest("[data-code]");
+  if(!el) return;
+  ev.stopPropagation();
+  openEditor(el.tagName.toLowerCase()==="rect" ? el.nextElementSibling : el);
+ });
+ $("sheets").addEventListener("keydown", ev => {
+  const t = ev.target.closest && ev.target.closest("text[data-code]");
+  if(t && (ev.key==="Enter" || ev.key===" ")){ ev.preventDefault(); openEditor(t); }
+ });
+ document.addEventListener("click", ev => { if(!pop.hidden && pop.classList.contains("info") && !pop.contains(ev.target)) closePop(); });
+ document.addEventListener("keydown", ev => { if(ev.key==="Escape" && !pop.hidden && pop.classList.contains("info")) closePop(); });
+ window.addEventListener("resize", () => { if(pop.classList.contains("info")) closePop(); });
+
+
+ // ===================== 圖面下載（JPEG／DXF） =====================
+ // 以「圖紙公釐」為單位輸出：圖紙上 1 mm ＝ U 個繪圖單位。物件比例 r（例如 1:2 → 0.5）時，繪圖比例 ＝ U × r（單位／實物 mm）。
+ // 文字、尺寸線間距沿用畫面上的單位：11 單位的字 ＝ 2.75 mm、尺寸線離外形 40 單位 ＝ 10 mm。
+ const U = 4;
+ const PAPERS = {A4:[297,210], A3:[420,297], A2:[594,420]};          // 橫式（寬 × 高，mm）
+ const RATIOS = ["5:1","4:1","3:1","2:1","1:1","1:2","1:3","1:4","1:5","1:6","1:8","1:10","1:15","1:20"];
+ const MARGIN = 10, TB_H = 32, GAP = 6, CAL_W = 12, CAL_L = 100;       // 外框邊距、標題欄高（R22 加第三列放水平校準線）、繪圖區與標題欄間距、右側垂直校準線帶寬、校準線長（mm）
+ const SHEETS = {
+  ov:{svg:"overallSvg", name:"整體外觀",     views:"ov-1 俯視圖、ov-2 正視圖、ov-3 右側視圖"},
+  as:{svg:"asSvg",      name:"機構架構（NTS）", views:"as-1 組合立體圖、as-2 爆炸立體圖（等角示意，不按比例、不可量測）", nts:true},
+  a: {svg:"aSvg",       name:"固定單元 (a)", views:"a-1 俯視圖、a-2 立面圖、a-4 右側視圖、a-3 剖面圖 A–A"},
+  b: {svg:"bSvg",       name:"燈頭 (b)",     views:"b-1 俯視圖、b-2 立面圖、b-3 右側視圖"},
+  c: {svg:"cSvg",       name:"燈桿 (c)",     views:"c-1 俯視圖、c-2 立面圖、c-3 右側視圖、c-4 剖面圖 B–B（中段折斷線省略）"},
+  d: {svg:"dSvg",       name:"底座 (d)",     views:"d-1 俯視圖、d-2 立面圖、d-3 右側視圖（目前只畫外形）"}};
+ const ratioVal = t => { const [p,q] = t.split(":").map(Number); return p/q; };
+ const paperDims = (paper,o) => { const [L,S] = PAPERS[paper]; return o==="portrait" ? [S,L] : [L,S]; };
+ const areaOf = (pw,ph) => [pw-2*MARGIN-CAL_W, ph-2*MARGIN-TB_H-GAP];
+ const fitsIn = (sh,pw,ph) => { const [aw,ah] = areaOf(pw,ph); return sh.w/U <= aw+1e-6 && sh.h/U <= ah+1e-6; };
+
+ // 用指定比例重畫一次圖組並取出內容（畫面由呼叫端用 draw() 恢復）
+ function renderSheet(key, ratioText){
+  const v = read(), st = stateOf(v);
+  if(!st.ok) return null;
+  const sc = U*ratioVal(ratioText);
+  if(key==="ov") drawOverall(v, sc, st.split); else if(key==="as") drawMech(v, sc); else drawParts(v, sc, 1);
+  const el = $(SHEETS[key].svg), vb = el.getAttribute("viewBox").split(" ").map(Number);
+  return {inner: el.innerHTML, w: vb[2], h: vb[3]};
+ }
+
+ // 決定方向與比例：自動比例＝由大到小試，取第一個排得下的；自動方向＝兩個方向都試，取比例較大（同比例取填得較滿）的。
+ function plan(key, paper, orient, ratioSel){
+  const cache = {}, sheetAt = t => (t in cache) ? cache[t] : (cache[t] = renderSheet(key, t));
+  if(!sheetAt("1:1")) return null;
+  const orients = orient==="auto" ? ["landscape","portrait"] : [orient];
+  const fill = (sh,pw,ph) => { const [aw,ah] = areaOf(pw,ph); return Math.max(sh.w/U/aw, sh.h/U/ah); };
+  let best = null;
+  for(const o of orients){
+   const [pw,ph] = paperDims(paper,o);
+   let c = null;
+   if(ratioSel==="auto"){
+    for(const t of RATIOS){ const sh = sheetAt(t); if(fitsIn(sh,pw,ph)){ c = {o,pw,ph,t,sh,fit:true}; break; } }
+    if(!c){ const t = RATIOS[RATIOS.length-1]; c = {o,pw,ph,t,sh:sheetAt(t),fit:false}; }
+   } else { const sh = sheetAt(ratioSel); c = {o,pw,ph,t:ratioSel,sh,fit:fitsIn(sh,pw,ph)}; }
+   c.fill = fill(c.sh,pw,ph);
+   const better = !best || (c.fit && !best.fit) || (c.fit===best.fit && (ratioVal(c.t) > ratioVal(best.t) + 1e-9 || (Math.abs(ratioVal(c.t)-ratioVal(best.t))<1e-9 && (c.fit ? c.fill > best.fill : c.fill < best.fill))));
+   if(better) best = c;
+  }
+  return best;
+ }
+
+ const EXPORT_CSS = `text{font-family:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;fill:#20242a;font-size:12px}
+.shape,.hole{fill:#fff;stroke:#111;stroke-width:2}.fillonly{fill:#fff;stroke:none}.thin{fill:none;stroke:#111;stroke-width:1}
+.hid{fill:none;stroke:#111;stroke-width:1;stroke-dasharray:8 4}.axis{stroke:#555;stroke-width:1;stroke-dasharray:24 4 4 4}
+.dim{stroke:#333;stroke-width:1;fill:none}.ext{stroke:#666;stroke-width:.8}.arrow{fill:#333;stroke:none}
+.dimtext{font-size:11px;fill:#222}.pcode{font-weight:700;fill:#24568c}.pend{font-size:11px;fill:#a31e1e}
+.vlabel,.cutlbl{font-size:13px;font-weight:700}.reserve{fill:none;stroke:#999;stroke-width:1;stroke-dasharray:6 4}.rtext{font-size:11px;fill:#555}
+.cut{stroke:#111;stroke-width:2.8}.hatch{stroke:#333;stroke-width:.7}
+.border{fill:none;stroke:#111;stroke-width:2}.cal{stroke:#000;stroke-width:1.2}
+.bal{fill:#fff;stroke:#111;stroke-width:1.2}.baltxt{font-size:12px;font-weight:700;fill:#111}.jtxt{font-size:11px;fill:#333}.tbline{stroke:#111;stroke-width:1}.tbl{font-size:9px;fill:#555}.tbv{font-size:15px;font-weight:700}.tbn{font-size:10px;fill:#333}`;
+ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
+
+ // 組圖紙：外框、標題欄、圖面置中於標題欄上方的繪圖區
+ function compose(P, key, paper){
+  const {pw, ph, t, sh, o} = P, W = pw*U, H = ph*U, m = MARGIN*U, [aw, ah] = areaOf(pw, ph);
+  const ox = m + (aw*U - sh.w)/2, oy = m + (ah*U - sh.h)/2;
+  const x0 = m, x1 = W-m, y1 = H-m, y0 = y1-TB_H*U, ym = y0+12*U, y2 = y0+22*U, xN = x1-110*U, xS = xN+30*U, xP = xS+25*U, xD = xP+25*U;
+  const nts = !!SHEETS[key].nts, scaleText = nts ? "NTS" : t;
+  const cell = (x,label,value) => tx(x+2*U,y0+3.6*U,label,"start","tbl")+tx(x+2*U,y0+10*U,value,"start","tbv");
+  let tb = rc(x0,m,x1-x0,y1-m,"border")+ln(x0,y0,x1,y0,"border")+ln(x0,ym,x1,ym,"tbline")+ln(x0,y2,x1,y2,"tbline");
+  [xN,xS,xP,xD].forEach(x => tb += ln(x,y0,x,ym,"tbline"));
+  tb += cell(x0,"圖名 / Title",SHEETS[key].name)+cell(xN,"圖號 / No.",key)+cell(xS,"比例 / Scale",scaleText)
+      + cell(xP,"圖紙 / Paper",`${paper} ${o==="portrait"?"直式":"橫式"}`)+cell(xD,"日期 / Date",today());
+  tb += tx(x0+2*U,ym+4.2*U,`${SHEETS[key].views}　｜　單位 mm　｜　${nts?"等角立體示意":"第三角法"}`,"start","tbn")
+      + tx(x0+2*U,ym+8.4*U,"暫定外觀模擬器 R24：用於檢查參數與比例，不能取代正式工程圖。"+(nts?"立體示意 NTS，不可量測。":"狀態：暫定。"),"start","tbn");
+  // 校準線（R22）：水平 100 mm 在標題欄第三列、垂直 100 mm 在繪圖區右側帶；每 10 mm 一個刻度。以 100% 列印後，兩條都應量到 100 mm。
+  const hx0 = x0+30*U, hy = y2+6.5*U, vx = x1-6*U, vy0 = m+6*U;
+  tb += tx(x0+2*U,hy+1.2*U,"校準 Scale check","start","tbl") + ln(hx0,hy,hx0+CAL_L*U,hy,"cal");
+  for(let i=0;i<=10;i++){ const L = (i%5===0?2.2:1.2)*U; tb += ln(hx0+i*10*U,hy-L,hx0+i*10*U,hy,"cal") + ln(vx,vy0+i*10*U,vx+L,vy0+i*10*U,"cal"); }
+  tb += tx(hx0+CAL_L*U+3*U,hy+1.2*U,"水平 100 mm（紙上應為 100 mm）","start","tbn") + ln(vx,vy0,vx,vy0+CAL_L*U,"cal")
+      + `<text class="tbn" x="${vx-2*U}" y="${vy0+CAL_L*U}" text-anchor="start" transform="rotate(-90 ${vx-2*U} ${vy0+CAL_L*U})">垂直 100 mm（紙上應為 100 mm）</text>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${pw}mm" height="${ph}mm" viewBox="0 0 ${W} ${H}"><style>${EXPORT_CSS}</style>`
+    + `<rect width="${W}" height="${H}" fill="#fff"/><g data-part="sheet" data-ox="0" data-oy="0">${tb}</g>`
+    + `<g data-part="drawing" data-ox="${ox}" data-oy="${oy}" transform="translate(${ox} ${oy})">${sh.inner}</g></svg>`;
+  return {svg, pw, ph, W, H, ox, oy, nts, cal:{hx0, hy, vx, vy0, len:CAL_L*U}};
+ }
+
+ // DXF（R12）：實物 1:1（教師 11/24 裁定）。只輸出圖面本身（不含外框與標題欄），座標換成實物 mm，Y 軸向上。
+ // 文字高度與尺寸線間距跟著選定的輸出比例放大（÷ 比例），所以在 CAD 裡以同一比例出圖時，字和間距大小剛好。
+ const DXF_LAYERS = [["OUTLINE",7,"CONTINUOUS"],["HIDDEN",4,"DASHED"],["CENTER",1,"CENTER"],["DIM",3,"CONTINUOUS"],["THIN",7,"CONTINUOUS"],
+  ["HATCH",8,"CONTINUOUS"],["CUT",7,"CONTINUOUS"],["RESERVE",8,"DASHED"],["TEXT",7,"CONTINUOUS"]];
+ const LAYER_OF = {shape:"OUTLINE",hole:"OUTLINE",hid:"HIDDEN",axis:"CENTER",dim:"DIM",ext:"DIM",arrow:"DIM",thin:"THIN",hatch:"HATCH",cut:"CUT",reserve:"RESERVE",border:"BORDER",tbline:"BORDER"};
+ const FONT_PX = {dimtext:11,pend:11,rtext:11,vlabel:13,cutlbl:13,tbl:9,tbv:15,tbn:10};
+ const dxfText = s => s.replace(/[^\x20-\x7e]/g, ch => "\\U+"+ch.codePointAt(0).toString(16).toUpperCase().padStart(4,"0"));
+ function toDXF(doc){
+  const dom = new DOMParser().parseFromString(doc.svg, "image/svg+xml"), out = [];
+  // 群組碼 60–99、170–179、270–289 是整數欄位（顏色、旗標、對齊方式…），不能寫小數
+  const isInt = c => (c>=60&&c<=99)||(c>=170&&c<=179)||(c>=270&&c<=289);
+  const g = (c,v) => out.push(String(c), typeof v==="number" ? (isInt(c) ? String(Math.round(v)) : v.toFixed(4)) : String(v));
+  const ents = [];
+  const E = (...pairs) => ents.push(pairs);
+  const r = ratioVal(doc.t), k = 1/(U*r), Wo = doc.wmm/r, Ho = doc.hmm/r;   // 繪圖單位 → 實物 mm
+  dom.querySelectorAll('svg > g[data-part="drawing"]').forEach(grp => {
+   const X = x => x*k, Y = y => Ho - y*k, A = (e,a) => Number(e.getAttribute(a));
+   const line = (L,x1,y1,x2,y2) => E([0,"LINE"],[8,L],[10,X(x1)],[20,Y(y1)],[30,0],[11,X(x2)],[21,Y(y2)],[31,0]);
+   grp.querySelectorAll("line,rect,circle,polyline,polygon,text").forEach(e => {
+    const cls = (e.getAttribute("class")||"").split(" ")[0], L = LAYER_OF[cls] || "OUTLINE", tag = e.tagName.toLowerCase();
+    if(tag==="text"){
+     const str = e.textContent.trim(); if(!str) return;
+     const h = (FONT_PX[cls]||12)*0.7*k, an = e.getAttribute("text-anchor"), j = an==="middle"?1:an==="end"?2:0, x = A(e,"x"), y = A(e,"y");
+     E([0,"TEXT"],[8,"TEXT"],[10,X(x)],[20,Y(y)],[30,0],[40,h],[1,dxfText(str)],...(j?[[72,j],[11,X(x)],[21,Y(y)],[31,0]]:[]));
+     return;
+    }
+    if(cls==="fillonly") return;
+    if(tag==="line") line(L,A(e,"x1"),A(e,"y1"),A(e,"x2"),A(e,"y2"));
+    else if(tag==="rect"){ const x=A(e,"x")||0, y=A(e,"y")||0, w=A(e,"width"), h=A(e,"height"); line(L,x,y,x+w,y); line(L,x+w,y,x+w,y+h); line(L,x+w,y+h,x,y+h); line(L,x,y+h,x,y); }
+    else if(tag==="circle") E([0,"CIRCLE"],[8,L],[10,X(A(e,"cx"))],[20,Y(A(e,"cy"))],[30,0],[40,A(e,"r")*k]);
+    else {
+     const pts = e.getAttribute("points").trim().split(/\s+/).map(q => q.split(",").map(Number));
+     if(tag==="polygon" && pts.length>=3){ const q = [pts[0],pts[1],pts[2],pts[3]||pts[2]];
+      E([0,"SOLID"],[8,L],[10,X(q[0][0])],[20,Y(q[0][1])],[30,0],[11,X(q[1][0])],[21,Y(q[1][1])],[31,0],[12,X(q[2][0])],[22,Y(q[2][1])],[32,0],[13,X(q[3][0])],[23,Y(q[3][1])],[33,0]); }
+     else for(let i=1;i<pts.length;i++) line(L,pts[i-1][0],pts[i-1][1],pts[i][0],pts[i][1]);
+    }
+   });
+  });
+  g(0,"SECTION"); g(2,"HEADER");
+  g(9,"$ACADVER"); g(1,"AC1009"); g(9,"$INSBASE"); g(10,0); g(20,0); g(30,0);
+  g(9,"$EXTMIN"); g(10,0); g(20,0); g(30,0); g(9,"$EXTMAX"); g(10,Wo); g(20,Ho); g(30,0);
+  g(9,"$LIMMIN"); g(10,0); g(20,0); g(9,"$LIMMAX"); g(10,Wo); g(20,Ho);
+  g(0,"ENDSEC");
+  g(0,"SECTION"); g(2,"TABLES");
+  g(0,"TABLE"); g(2,"LTYPE"); g(70,3);
+  [["CONTINUOUS","Solid line",[]],["DASHED","__ __ __",[3,-1.5]],["CENTER","____ _ ____",[6,-1.5,1,-1.5]]].forEach(([n,d,pat]) => {
+   g(0,"LTYPE"); g(2,n); g(70,0); g(3,d); g(72,65); g(73,pat.length); g(40,pat.reduce((a,b)=>a+Math.abs(b),0)); pat.forEach(x => g(49,x)); });
+  g(0,"ENDTAB");
+  g(0,"TABLE"); g(2,"LAYER"); g(70,DXF_LAYERS.length);
+  DXF_LAYERS.forEach(([n,col,lt]) => { g(0,"LAYER"); g(2,n); g(70,0); g(62,col); g(6,lt); });
+  g(0,"ENDTAB");
+  g(0,"TABLE"); g(2,"STYLE"); g(70,1); g(0,"STYLE"); g(2,"STANDARD"); g(70,0); g(40,0); g(41,1); g(50,0); g(71,0); g(42,2.5); g(3,"txt"); g(4,""); g(0,"ENDTAB");
+  g(0,"ENDSEC");
+  g(0,"SECTION"); g(2,"ENTITIES");
+  ents.forEach(pairs => pairs.forEach(([c,v]) => g(c,v)));
+  g(0,"ENDSEC"); g(0,"EOF");
+  return out.join("\r\n")+"\r\n";
+ }
+
+ // JPEG：把圖紙 SVG 畫到 canvas（200 dpi）
+ function toJPEG(doc, dpi=200){
+  return new Promise((resolve, reject) => {
+   const w = Math.round(doc.pw/25.4*dpi), h = Math.round(doc.ph/25.4*dpi), img = new Image();
+   img.onload = () => { const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d");
+    x.fillStyle = "#fff"; x.fillRect(0,0,w,h); x.drawImage(img,0,0,w,h);
+    c.toBlob(b => b ? resolve({blob:b, w, h}) : reject(new Error("JPEG 產生失敗")), "image/jpeg", 0.92); };
+   img.onerror = () => reject(new Error("圖紙 SVG 載入失敗"));
+   img.src = "data:image/svg+xml;charset=utf-8,"+encodeURIComponent(doc.svg);
+  });
+ }
+ // PDF（R22）：把同一張圖紙以 300 dpi JPEG 放進一頁 PDF，頁面大小＝圖紙實際大小（mm → pt），以 100% 列印即為原尺寸。
+ async function toPDF(doc, dpi=300){
+  const r = await toJPEG(doc, dpi), jpg = new Uint8Array(await r.blob.arrayBuffer());
+  const pt = mm => (mm*72/25.4).toFixed(2), PW = pt(doc.pw), PH = pt(doc.ph), enc = new TextEncoder();
+  const parts = [], offs = []; let len = 0;
+  const push = x => { const b = typeof x === "string" ? enc.encode(x) : x; parts.push(b); len += b.length; };
+  const obj = (n, body) => { offs[n] = len; push(`${n} 0 obj\n${body}\nendobj\n`); };
+  push("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
+  obj(1, "<< /Type /Catalog /Pages 2 0 R >>");
+  obj(2, "<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
+  obj(3, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`);
+  offs[4] = len; push(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${r.w} /Height ${r.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`); push(jpg); push("\nendstream\nendobj\n");
+  const cs = `q ${PW} 0 0 ${PH} 0 0 cm /Im0 Do Q`;
+  obj(5, `<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`);
+  const xref = len;
+  push(`xref\n0 6\n0000000000 65535 f \n${[1,2,3,4,5].map(n=>String(offs[n]).padStart(10,"0")+" 00000 n \n").join("")}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return {blob: new Blob(parts, {type:"application/pdf"}), w:r.w, h:r.h, pageW:+PW, pageH:+PH};
+ }
+ function downloadBlob(blob, name){
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+ }
+
+ let lastExport = null;
+ function updateExport(){
+  const key = $("expSheet").value, paper = $("expPaper").value, orient = $("expOrient").value, ratio = $("expRatio").value;
+  const P = plan(key, paper, orient, ratio);
+  draw(); applyFit();                                    // 恢復畫面上的圖
+  const warn = $("expWarn"), nts = !!SHEETS[key].nts, setBtns = on => { $("expPdf").disabled = !on; $("expJpg").disabled = !on; $("expDxf").disabled = !on || nts; $("expDxf").title = nts ? "機構立體圖是 NTS 示意，沒有實物尺寸，不輸出 DXF" : ""; };
+  if(!P){ lastExport = null; $("expInfo").textContent = "資料不足，無法輸出。"; $("expPreview").removeAttribute("src"); warn.classList.remove("show"); setBtns(false); return; }
+  const doc = compose(P, key, paper);
+  lastExport = Object.assign(doc, {key, paper, t:P.t, o:P.o, fit:P.fit, wmm:P.sh.w/U, hmm:P.sh.h/U, params:read()});
+  $("expPreview").src = "data:image/svg+xml;charset=utf-8,"+encodeURIComponent(doc.svg);
+  $("expInfo").textContent = (nts ? `NTS 立體示意（不按比例、不可量測；版面依 ${P.t} 大小排）；DXF 不提供` : `比例 ${P.t}${ratio==="auto"?"（自動：排得下的最大整數比例）":""}`) + `　・　圖面 ${Math.round(P.sh.w/U)} × ${Math.round(P.sh.h/U)} mm　・　圖紙 ${paper} ${P.o==="portrait"?"直式":"橫式"} ${P.pw} × ${P.ph} mm`;
+  warn.classList.toggle("show", !P.fit);
+  warn.textContent = P.fit ? "" : (ratio==="auto" ? `連 1:20 都放不下 ${paper}，請改用較大的圖紙。` : `比例 ${P.t} 的圖面（${Math.round(P.sh.w/U)} × ${Math.round(P.sh.h/U)} mm）超出 ${paper} 的繪圖區，請改用較小的比例或較大的圖紙。`);
+  setBtns(P.fit);
+ }
+ const fileBase = () => `暫定外觀模擬器_R24_${lastExport.key}_${lastExport.paper}_${lastExport.nts ? "NTS" : lastExport.t.replace(":","-")}`;
+ $("expPdf").addEventListener("click", () => { if(!lastExport) return; toPDF(lastExport).then(r => downloadBlob(r.blob, fileBase()+".pdf")).catch(e => alert(e.message)); });
+ $("expJpg").addEventListener("click", () => { if(!lastExport) return; toJPEG(lastExport).then(r => downloadBlob(r.blob, fileBase()+".jpg")).catch(e => alert(e.message)); });
+ $("expDxf").addEventListener("click", () => { if(!lastExport || lastExport.nts) return; downloadBlob(new Blob([toDXF(lastExport)],{type:"application/dxf"}), `暫定外觀模擬器_R24_${lastExport.key}_實物1比1_標註依${lastExport.t.replace(":","-")}.dxf`); });
+ ["expSheet","expPaper","expOrient","expRatio"].forEach(id => $(id).addEventListener("change", updateExport));
+ window.__drawingExport = {plan:(k,p,o,r)=>{ const P = plan(k,p,o,r); draw(); applyFit(); return P && {t:P.t, o:P.o, fit:P.fit, wmm:P.sh.w/U, hmm:P.sh.h/U, pw:P.pw, ph:P.ph}; },
+  current:()=>lastExport, toDXF, toJPEG, toPDF, RATIOS, areaOf, U};
+
+ const syncLock = () => { const u = $("unlockRef").checked; ["overall","baseDiameter"].forEach(i => $(i).disabled = !u); document.querySelectorAll(".refstat").forEach(x => x.textContent = u ? "Unlocked 已解鎖" : "Fixed 基準"); };
+ $("unlockRef").addEventListener("change", () => { syncLock(); render(); });
+ $("zoom").addEventListener("change", render);
+ NUM_IDS.concat(TXT_IDS).forEach(id => $(id).addEventListener("input", render));
+ if(window.ResizeObserver) new ResizeObserver(applyFit).observe($("sheets")); else window.addEventListener("resize", applyFit);
+ const syncLayout = () => $("layout").classList.toggle("tblClosed", !$("paramDetails").open);
+ $("paramDetails").addEventListener("toggle", () => { syncLayout(); applyFit(); });
+ syncLock(); render(); syncLayout();
+ window.__edit = {markEditable, openEditor, closePop, kindOf, applyFit, K_MAX};
+})();
+</script>
+</body></html>
